@@ -383,6 +383,19 @@ void RemoteUIManager::sendCommand(const string &remote_ui_id, const string &msg_
     it->second->sendJson(msg_type, data);
 }
 
+void RemoteUIManager::sendConfigUpdate(const string &remote_ui_id)
+{
+    auto it = connected_handlers.find(remote_ui_id);
+    if (it == connected_handlers.end())
+    {
+        //Nothing is lost: the override is applied by the config_update sent at connection
+        cDebugDom(TAG) << "RemoteUIManager: No connected handler for " << remote_ui_id
+                       << ", config update deferred to its next connection";
+        return;
+    }
+    it->second->sendConfigUpdate();
+}
+
 void RemoteUIManager::addWebSocketHandler(const string &remote_ui_id, RemoteUIWebSocketHandler *handler)
 {
     auto it = connected_handlers.find(remote_ui_id);

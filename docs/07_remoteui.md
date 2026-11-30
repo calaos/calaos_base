@@ -82,8 +82,15 @@ pas dans `io_doc.json`.
 
 ### Actions
 
-`set_brightness X`, `set_page page_id`, `show_notif message`
-(dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:113-115`).
+`set_brightness X`, `set_screensaver_timeout N`, `set_page page_id`, `show_notif message`
+(dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp`).
+
+`set_screensaver_timeout N` : N entier de 0 à 86400 secondes, 0 désactive le screensaver (et
+rallume un écran en veille, côté firmware). Toute autre valeur est refusée avec un log, sans rien
+envoyer. La valeur est gardée **en mémoire seulement** : le param `screensaver_timeout` d'io.xml
+n'est pas modifié, et la valeur d'io.xml revient au redémarrage du serveur. Le serveur pousse un
+`remote_ui_config_update` complet dont `screensaver_timeout` vient de cette valeur ; elle est
+aussi envoyée à chaque reconnexion de l'écran tant que le serveur tourne.
 
 ### `device_info` — aller-retour rétabli (T3.15)
 

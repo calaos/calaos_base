@@ -24,6 +24,7 @@
 #include "Calaos.h"
 #include "IOBase.h"
 #include "json.hpp"
+#include <optional>
 #include <set>
 #include <chrono>
 
@@ -47,6 +48,7 @@ private:
     Json device_info;
 
     string cmd_state;
+    std::optional<int> screensaverTimeoutOverride;
 
     void readConfig();
     void emitChange();
@@ -105,6 +107,9 @@ public:
 
     // Actions for rules
     bool setBrightness(int brightness);
+    bool setScreensaverTimeout(int seconds);
+    //Set by a rule, never persisted: overrides the io.xml param until restart
+    std::optional<int> getScreensaverTimeoutOverride() const { return screensaverTimeoutOverride; }
     int getTimeout();
     bool setPage(const string &page_id);
     bool showNotification(const string &message);

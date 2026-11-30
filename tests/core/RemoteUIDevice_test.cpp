@@ -30,6 +30,7 @@
 #include "IO/Device.h"
 #include "IO/RemoteUI/RemoteUI.h"
 #include "RemoteUIProvisioningHandler.h"
+#include "RemoteUIManager.h"
 #include "RemoteUIWebSocketHandler.h"
 #include "HttpClient.h"
 #include "IO/IOFactory.h"
@@ -363,6 +364,135 @@ TEST_F(RemoteUIDeviceTest, ConfigUpdateListsTheDeviceIos)
         ids.insert(item.value("id", ""));
     for (const char *id: { DEV, DEV_MODE, DEV_CMD, EXT_TEMP, PLAIN })
         EXPECT_TRUE(ids.count(id)) << id;
+}
+
+class RemoteUIScreensaverTimeoutTest: public RemoteUIDeviceTest
+{
+protected:
+    void SetUp() override
+    {
+        RemoteUIDeviceTest::SetUp();
+        RemoteUIManager::Instance().addWebSocketHandler(SCREEN, handler.get());
+    }
+
+    void TearDown() override
+    {
+        RemoteUIManager::Instance().removeWebSocketHandler(SCREEN, handler.get());
+        RemoteUIDeviceTest::TearDown();
+    }
+
+    //The timeout of the last config_update, or null when the key is absent
+    Json pushedTimeout() const
+    {
+        const Json env = lastOfType("remote_ui_config_update");
+        if (!env.is_object() || !env.at("data").contains("screensaver_timeout"))
+            return Json();
+        return env.at("data").at("screensaver_timeout");
+    }
+
+    std::string savedXml()
+    {
+        pugi::xml_document doc;
+        pugi::xml_node room = doc.append_child("calaos:room");
+        screen->SaveToXml(room);
+        std::ostringstream out;
+        doc.save(out);
+        return out.str();
+    }
+};
+
+TEST_F(RemoteUIScreensaverTimeoutTest, AValidValueIsPushedInAFullConfigUpdate)
+{
+    screen->set_value("set_screensaver_timeout 120");
+
+    const Json env = lastOfType("remote_ui_config_update");
+    ASSERT_TRUE(env.is_object());
+    const Json &data = env.at("data");
+    EXPECT_EQ(data.at("screensaver_timeout"), "120");
+    //The device defaults every missing key: the rest of the payload must be there
+    EXPECT_EQ(data.at("grid_width"), 3);
+    EXPECT_EQ(data.at("grid_height"), 3);
+    EXPECT_TRUE(data.at("pages").is_array());
+    EXPECT_TRUE(data.at("io_items").is_array());
+    EXPECT_FALSE(data.at("io_items").empty());
+    EXPECT_TRUE(data.contains("name"));
+}
+
+TEST_F(RemoteUIScreensaverTimeoutTest, ZeroDisablesAndIsPushed)
+{
+    screen->set_value("set_screensaver_timeout 300");
+    screen->set_value("set_screensaver_timeout 0");
+    EXPECT_EQ(pushedTimeout(), "0");
+    EXPECT_EQ(screen->getScreensaverTimeoutOverride(), 0);
+}
+
+TEST_F(RemoteUIScreensaverTimeoutTest, TheBoundsAreAccepted)
+{
+    screen->set_value("set_screensaver_timeout 86400");
+    EXPECT_EQ(pushedTimeout(), "86400");
+}
+
+TEST_F(RemoteUIScreensaverTimeoutTest, InvalidValuesSendNothingAndKeepTheOverride)
+{
+    screen->set_value("set_screensaver_timeout 60");
+    const size_t before = sent.size();
+
+    for (const char *bad: { "set_screensaver_timeout -1", "set_screensaver_timeout 86401",
+                            "set_screensaver_timeout abc", "set_screensaver_timeout 12abc",
+                            "set_screensaver_timeout 1.5", "set_screensaver_timeout",
+                            "set_screensaver_timeout  5", "set_screensaver_timeout 99999999999" })
+        screen->set_value(bad);
+
+    EXPECT_EQ(sent.size(), before);
+    EXPECT_EQ(screen->getScreensaverTimeoutOverride(), 60);
+}
+
+TEST_F(RemoteUIScreensaverTimeoutTest, TheValueSurvivesAReconnection)
+{
+    screen->set_value("set_screensaver_timeout 0");
+
+    PanelHandler second(client.get());
+    std::vector<std::string> secondSent;
+    second.sendData.connect([&secondSent](const std::string &d)
+                            {
+        secondSent.push_back(d);
+    });
+    second.attach(screen);
+    second.sendConfigUpdate();
+
+    ASSERT_FALSE(secondSent.empty());
+    const Json env = Json::parse(secondSent.back());
+    EXPECT_EQ(env.at("data").at("screensaver_timeout"), "0");
+}
+
+TEST_F(RemoteUIScreensaverTimeoutTest, WithoutAnOverrideTheIoXmlValueIsSent)
+{
+    screen->set_param("screensaver_timeout", "45");
+    handler->sendConfigUpdate();
+    EXPECT_EQ(pushedTimeout(), "45");
+}
+
+TEST_F(RemoteUIScreensaverTimeoutTest, IoXmlIsLeftUntouched)
+{
+    screen->set_param("screensaver_timeout", "45");
+    const std::string before = savedXml();
+
+    screen->set_value("set_screensaver_timeout 0");
+
+    EXPECT_EQ(savedXml(), before);
+    EXPECT_EQ(screen->get_param("screensaver_timeout"), "45");
+}
+
+TEST_F(RemoteUIScreensaverTimeoutTest, AnUnconnectedScreenKeepsTheValueForItsNextConnection)
+{
+    RemoteUIManager::Instance().removeWebSocketHandler(SCREEN, handler.get());
+    const size_t before = sent.size();
+
+    screen->set_value("set_screensaver_timeout 10");
+
+    EXPECT_EQ(sent.size(), before);
+    EXPECT_EQ(screen->getScreensaverTimeoutOverride(), 10);
+    RemoteUIManager::Instance().addWebSocketHandler(SCREEN, handler.get());
 }
 
 TEST_F(RemoteUIDeviceTest, IoChangedReachesThePanelWithTheDeviceObject)
