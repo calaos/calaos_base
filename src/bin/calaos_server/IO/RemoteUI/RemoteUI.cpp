@@ -19,6 +19,7 @@
  **
  ******************************************************************************/
 #include "RemoteUI.h"
+#include <charconv>
 #include "CalaosConfig.h"
 #include "IOFactory.h"
 #include "RemoteUI/HMACAuthenticator.h"
@@ -144,12 +145,15 @@ RemoteUI::RemoteUI(Params &p):
     ioDoc->paramAdd("mac_address", _("Device MAC address"), IODoc::TYPE_STRING, false, "", true);
 
     ioDoc->actionAdd("set_brightness X", _("Set screen brightness (0-100)"));
+    ioDoc->actionAdd("set_screensaver_timeout N", _("Set screensaver timeout in seconds (0-86400, 0 disables it). Overrides the installer value, even after a restart, until reset_screensaver_timeout"));
+    ioDoc->actionAdd("reset_screensaver_timeout", _("Remove the screensaver timeout set by a rule: the installer value is used again"));
     ioDoc->actionAdd("set_page page_id", _("Navigate to a specific page by id"));
     ioDoc->actionAdd("show_notif message", _("Show a notification on screen"));
 
     set_param("gui_type", "remote_ui");
 
     readConfig();
+    loadScreensaverTimeoutOverride();
 
     cInfoDom(TAG) << "RemoteUI(" << get_param("id") << "): Ok";
 }
@@ -427,6 +431,22 @@ bool RemoteUI::set_value(string val)
             cErrorDom(TAG) << "RemoteUI: Invalid brightness value: " << args;
         }
     }
+    else if (command == "set_screensaver_timeout")
+    {
+        //Strict parse: std::stoi would take "12abc" for 12
+        int seconds = 0;
+        const char *first = args.data();
+        const char *last = first + args.size();
+        auto res = std::from_chars(first, last, seconds);
+        if (args.empty() || res.ec != std::errc() || res.ptr != last)
+            cErrorDom(TAG) << "RemoteUI: Invalid screensaver timeout value: " << args;
+        else
+            setScreensaverTimeout(seconds);
+    }
+    else if (command == "reset_screensaver_timeout")
+    {
+        resetScreensaverTimeout();
+    }
     else if (command == "set_page")
     {
         setPage(args);
@@ -662,6 +682,68 @@ bool RemoteUI::setBrightness(int brightness)
 
     cInfoDom(TAG) << "RemoteUI(" << get_param("id") << "): Brightness set to " << brightness;
     return true;
+}
+
+bool RemoteUI::setScreensaverTimeout(int seconds)
+{
+    if (seconds < 0 || seconds > 86400)
+    {
+        cWarningDom(TAG) << "RemoteUI: Invalid screensaver timeout value: " << seconds;
+        return false;
+    }
+
+    //Kept out of the params on purpose: SaveToXml() writes every param, and a
+    //rule must not overwrite the value edited in the installer. It goes to the
+    //state cache so it survives a restart.
+    screensaverTimeoutOverride = seconds;
+    Params cached;
+    cached.Add("timeout", std::to_string(seconds));
+    Config::Instance().SaveValueParams(screensaverCacheKey(), cached);
+
+    //The device parses the payload key by key and falls back on its own
+    //defaults for a missing one, so only the complete message is safe.
+    RemoteUIManager::Instance().sendConfigUpdate(get_param("id"));
+
+    emitChange();
+
+    cInfoDom(TAG) << "RemoteUI(" << get_param("id") << "): Screensaver timeout set to " << seconds;
+    return true;
+}
+
+bool RemoteUI::resetScreensaverTimeout()
+{
+    screensaverTimeoutOverride.reset();
+    Config::Instance().EraseValueParams(screensaverCacheKey());
+
+    RemoteUIManager::Instance().sendConfigUpdate(get_param("id"));
+
+    emitChange();
+
+    cInfoDom(TAG) << "RemoteUI(" << get_param("id") << "): Screensaver timeout override removed";
+    return true;
+}
+
+string RemoteUI::screensaverCacheKey()
+{
+    return get_param("id") + "_ScreensaverTimeout";
+}
+
+void RemoteUI::loadScreensaverTimeoutOverride()
+{
+    Params cached;
+    if (!Config::Instance().ReadValueParams(screensaverCacheKey(), cached))
+        return;
+
+    const string val = cached["timeout"];
+    int seconds = 0;
+    auto res = std::from_chars(val.data(), val.data() + val.size(), seconds);
+    if (val.empty() || res.ec != std::errc() || res.ptr != val.data() + val.size() ||
+        seconds < 0 || seconds > 86400)
+    {
+        cWarningDom(TAG) << "RemoteUI(" << get_param("id") << "): Ignoring invalid cached screensaver timeout: " << val;
+        return;
+    }
+    screensaverTimeoutOverride = seconds;
 }
 
 int RemoteUI::getTimeout()

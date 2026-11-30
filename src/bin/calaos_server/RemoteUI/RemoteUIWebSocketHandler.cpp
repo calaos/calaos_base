@@ -463,6 +463,8 @@ void RemoteUIWebSocketHandler::sendConfigUpdate()
     data["grid_width"] = parseGridDimension(authenticated_remote_ui->get_param("grid_w"), 3);
     for (const char *const param: screensaverParams)
         RemoteUI::putIfSet(data, param, authenticated_remote_ui->get_param(param));
+    if (const auto timeoutOverride = authenticated_remote_ui->getScreensaverTimeoutOverride())
+        data["screensaver_timeout"] = std::to_string(*timeoutOverride);
     data["pages"] = authenticated_remote_ui->getPages();
     LegacyTimezone::normalizeConfig(data, authenticated_remote_ui->get_param("screensaver_clock_timezone_iana"));
 

@@ -125,6 +125,9 @@ public:
     // Send a command message to a connected RemoteUI device
     void sendCommand(const string &remote_ui_id, const string &msg_type, const Json &data);
 
+    // Push the complete remote_ui_config_update to a connected device
+    void sendConfigUpdate(const string &remote_ui_id);
+
     // Statistics
     size_t getOnlineCount() const;
     size_t getTotalCount() const;

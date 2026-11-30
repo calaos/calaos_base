@@ -24,6 +24,7 @@
 #include "Calaos.h"
 #include "IOBase.h"
 #include "json.hpp"
+#include <optional>
 #include <set>
 #include <chrono>
 
@@ -47,8 +48,11 @@ private:
     Json device_info;
 
     string cmd_state;
+    std::optional<int> screensaverTimeoutOverride;
 
     void readConfig();
+    string screensaverCacheKey();
+    void loadScreensaverTimeoutOverride();
     void emitChange();
     string generateRandomSecret(size_t length = 32) const;
 
@@ -105,6 +109,11 @@ public:
 
     // Actions for rules
     bool setBrightness(int brightness);
+    bool setScreensaverTimeout(int seconds);
+    bool resetScreensaverTimeout();
+    //Set by a rule and kept in the state cache (iostates.cache), never in io.xml:
+    //it masks the installer's screensaver_timeout until reset
+    std::optional<int> getScreensaverTimeoutOverride() const { return screensaverTimeoutOverride; }
     int getTimeout();
     bool setPage(const string &page_id);
     bool showNotification(const string &message);
