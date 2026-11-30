@@ -713,6 +713,12 @@ bool Config::ReadValueParams(string id, Params &value)
     return false;
 }
 
+void Config::EraseValueParams(string id, bool save)
+{
+    if (cache_params.erase(id) && save)
+        saveStateCache();
+}
+
 string Config::BackupFiles()
 {
     //getConfigFile() so backups land next to the config files actually in

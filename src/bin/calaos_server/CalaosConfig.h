@@ -101,6 +101,8 @@ public:
     void SaveValueParams(string id, Params value, bool save = true);
     bool ReadValueIO(string id, string &value);
     bool ReadValueParams(string id, Params &value);
+    //Drops the entry from the cache (and flushes it unless save is false)
+    void EraseValueParams(string id, bool save = true);
 
     /* Copies the config files to a new folder of backups/ and returns that
      * folder relative to backups/ (2026/10/25-10-2026_17-14-15), empty when a

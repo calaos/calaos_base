@@ -51,6 +51,8 @@ private:
     std::optional<int> screensaverTimeoutOverride;
 
     void readConfig();
+    string screensaverCacheKey() const;
+    void loadScreensaverTimeoutOverride();
     void emitChange();
     string generateRandomSecret(size_t length = 32) const;
 
@@ -108,7 +110,9 @@ public:
     // Actions for rules
     bool setBrightness(int brightness);
     bool setScreensaverTimeout(int seconds);
-    //Set by a rule, never persisted: overrides the io.xml param until restart
+    bool resetScreensaverTimeout();
+    //Set by a rule and kept in the state cache (iostates.cache), never in io.xml:
+    //it masks the installer's screensaver_timeout until reset
     std::optional<int> getScreensaverTimeoutOverride() const { return screensaverTimeoutOverride; }
     int getTimeout();
     bool setPage(const string &page_id);

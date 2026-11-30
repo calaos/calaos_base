@@ -82,15 +82,21 @@ pas dans `io_doc.json`.
 
 ### Actions
 
-`set_brightness X`, `set_screensaver_timeout N`, `set_page page_id`, `show_notif message`
+`set_brightness X`, `set_screensaver_timeout N`, `reset_screensaver_timeout`, `set_page page_id`, `show_notif message`
 (dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp`).
 
 `set_screensaver_timeout N` : N entier de 0 à 86400 secondes, 0 désactive le screensaver (et
 rallume un écran en veille, côté firmware). Toute autre valeur est refusée avec un log, sans rien
-envoyer. La valeur est gardée **en mémoire seulement** : le param `screensaver_timeout` d'io.xml
-n'est pas modifié, et la valeur d'io.xml revient au redémarrage du serveur. Le serveur pousse un
-`remote_ui_config_update` complet dont `screensaver_timeout` vient de cette valeur ; elle est
-aussi envoyée à chaque reconnexion de l'écran tant que le serveur tourne.
+envoyer. La valeur est un **override** par IO remote_ui, écrit dans le cache d'état du serveur
+(`iostates.cache`, section `ioparams`, clé `<id>_ScreensaverTimeout`, via
+`Config::SaveValueParams`). Le param `screensaver_timeout` d'io.xml n'est jamais modifié.
+L'override est relu au démarrage, puis envoyé à l'écran dans le `remote_ui_config_update` complet,
+à l'exécution de l'action, à la connexion et à chaque reconnexion. **Tant qu'il est actif, il masque
+le timeout réglé dans l'installer**, y compris après un envoi de config depuis l'installer.
+
+`reset_screensaver_timeout` : efface l'override (mémoire et cache) et renvoie à l'écran la valeur
+d'io.xml, ce qui rend la main à l'installer. Sans override actif, il n'a pas d'effet utile. L'entrée
+de cache d'une IO retirée d'io.xml n'est jamais lue : sans effet, sans plantage.
 
 ### `device_info` — aller-retour rétabli (T3.15)
 

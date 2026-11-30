@@ -27,6 +27,7 @@
 
 #include "AdminEvents.h"
 
+#include "CalaosConfig.h"
 #include "IO/Device.h"
 #include "IO/RemoteUI/RemoteUI.h"
 #include "RemoteUIProvisioningHandler.h"
@@ -378,7 +379,24 @@ protected:
     void TearDown() override
     {
         RemoteUIManager::Instance().removeWebSocketHandler(SCREEN, handler.get());
+        //The cache is a singleton shared with the next test
+        Config::Instance().EraseValueParams(cacheKey(), false);
         RemoteUIDeviceTest::TearDown();
+    }
+
+    static std::string cacheKey()
+    {
+        return std::string(SCREEN) + "_ScreensaverTimeout";
+    }
+
+    //What a server restart does: the cache is read back from its file and
+    //the IOs are built again from io.xml
+    void restartServer()
+    {
+        Config::Instance().loadStateCache();
+        loadConfig(house(), rulesXmlDocument(""));
+        screen = dynamic_cast<RemoteUI *>(ListeRoom::Instance().get_io(SCREEN));
+        ASSERT_NE(screen, nullptr);
     }
 
     //The timeout of the last config_update, or null when the key is absent
@@ -493,6 +511,92 @@ TEST_F(RemoteUIScreensaverTimeoutTest, AnUnconnectedScreenKeepsTheValueForItsNex
     EXPECT_EQ(sent.size(), before);
     EXPECT_EQ(screen->getScreensaverTimeoutOverride(), 10);
     RemoteUIManager::Instance().addWebSocketHandler(SCREEN, handler.get());
+}
+
+TEST_F(RemoteUIScreensaverTimeoutTest, TheOverrideIsWrittenToTheStateCache)
+{
+    screen->set_value("set_screensaver_timeout 0");
+
+    Config::Instance().loadStateCache();
+    Params cached;
+    ASSERT_TRUE(Config::Instance().ReadValueParams(cacheKey(), cached));
+    EXPECT_EQ(cached["timeout"], "0");
+}
+
+TEST_F(RemoteUIScreensaverTimeoutTest, TheOverrideSurvivesARestartAndIsSentOnConnection)
+{
+    screen->set_value("set_screensaver_timeout 90");
+
+    restartServer();
+    EXPECT_EQ(screen->getScreensaverTimeoutOverride(), 90);
+
+    PanelHandler again(client.get());
+    std::vector<std::string> againSent;
+    again.sendData.connect([&againSent](const std::string &d)
+                           {
+        againSent.push_back(d);
+    });
+    again.attach(screen);
+    again.sendConfigUpdate();
+
+    ASSERT_FALSE(againSent.empty());
+    EXPECT_EQ(Json::parse(againSent.back()).at("data").at("screensaver_timeout"), "90");
+}
+
+TEST_F(RemoteUIScreensaverTimeoutTest, ResetClearsTheOverrideAndTheCacheAndSendsTheIoXmlValue)
+{
+    screen->set_param("screensaver_timeout", "45");
+    screen->set_value("set_screensaver_timeout 0");
+    ASSERT_EQ(pushedTimeout(), "0");
+
+    screen->set_value("reset_screensaver_timeout");
+
+    EXPECT_FALSE(screen->getScreensaverTimeoutOverride().has_value());
+    EXPECT_EQ(pushedTimeout(), "45");
+    Params cached;
+    EXPECT_FALSE(Config::Instance().ReadValueParams(cacheKey(), cached));
+
+    restartServer();
+    EXPECT_FALSE(screen->getScreensaverTimeoutOverride().has_value());
+}
+
+TEST_F(RemoteUIScreensaverTimeoutTest, ResetWithoutAnOverrideIsHarmless)
+{
+    screen->set_value("reset_screensaver_timeout");
+    EXPECT_FALSE(screen->getScreensaverTimeoutOverride().has_value());
+}
+
+TEST_F(RemoteUIScreensaverTimeoutTest, ResetLeavesIoXmlUntouched)
+{
+    screen->set_param("screensaver_timeout", "45");
+    const std::string before = savedXml();
+    screen->set_value("set_screensaver_timeout 0");
+    screen->set_value("reset_screensaver_timeout");
+    EXPECT_EQ(savedXml(), before);
+}
+
+TEST_F(RemoteUIScreensaverTimeoutTest, ACachedEntryOfAnIoThatIsGoneHasNoEffect)
+{
+    Params cached;
+    cached.Add("timeout", "30");
+    Config::Instance().SaveValueParams("rui1_gone_ScreensaverTimeout", cached, false);
+
+    restartServer();
+
+    EXPECT_FALSE(screen->getScreensaverTimeoutOverride().has_value());
+    Config::Instance().EraseValueParams("rui1_gone_ScreensaverTimeout", false);
+}
+
+TEST_F(RemoteUIScreensaverTimeoutTest, AnInvalidCachedValueIsIgnored)
+{
+    for (const char *bad: { "abc", "-5", "86401", "" })
+    {
+        Params cached;
+        cached.Add("timeout", bad);
+        Config::Instance().SaveValueParams(cacheKey(), cached, false);
+        restartServer();
+        EXPECT_FALSE(screen->getScreensaverTimeoutOverride().has_value()) << bad;
+    }
 }
 
 TEST_F(RemoteUIDeviceTest, IoChangedReachesThePanelWithTheDeviceObject)
