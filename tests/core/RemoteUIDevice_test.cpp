@@ -380,7 +380,7 @@ protected:
     {
         RemoteUIManager::Instance().removeWebSocketHandler(SCREEN, handler.get());
         //The cache is a singleton shared with the next test
-        Config::Instance().EraseValueParams(cacheKey(), false);
+        Config::Instance().EraseValueParams(cacheKey());
         RemoteUIDeviceTest::TearDown();
     }
 
@@ -579,12 +579,12 @@ TEST_F(RemoteUIScreensaverTimeoutTest, ACachedEntryOfAnIoThatIsGoneHasNoEffect)
 {
     Params cached;
     cached.Add("timeout", "30");
-    Config::Instance().SaveValueParams("rui1_gone_ScreensaverTimeout", cached, false);
+    Config::Instance().SaveValueParams("rui1_gone_ScreensaverTimeout", cached);
 
     restartServer();
 
     EXPECT_FALSE(screen->getScreensaverTimeoutOverride().has_value());
-    Config::Instance().EraseValueParams("rui1_gone_ScreensaverTimeout", false);
+    Config::Instance().EraseValueParams("rui1_gone_ScreensaverTimeout");
 }
 
 TEST_F(RemoteUIScreensaverTimeoutTest, AnInvalidCachedValueIsIgnored)
@@ -593,7 +593,7 @@ TEST_F(RemoteUIScreensaverTimeoutTest, AnInvalidCachedValueIsIgnored)
     {
         Params cached;
         cached.Add("timeout", bad);
-        Config::Instance().SaveValueParams(cacheKey(), cached, false);
+        Config::Instance().SaveValueParams(cacheKey(), cached);
         restartServer();
         EXPECT_FALSE(screen->getScreensaverTimeoutOverride().has_value()) << bad;
     }
