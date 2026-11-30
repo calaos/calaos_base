@@ -51,7 +51,7 @@ private:
     std::optional<int> screensaverTimeoutOverride;
 
     void readConfig();
-    string screensaverCacheKey() const;
+    string screensaverCacheKey();
     void loadScreensaverTimeoutOverride();
     void emitChange();
     string generateRandomSecret(size_t length = 32) const;

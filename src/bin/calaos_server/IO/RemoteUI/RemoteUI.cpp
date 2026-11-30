@@ -723,7 +723,7 @@ bool RemoteUI::resetScreensaverTimeout()
     return true;
 }
 
-string RemoteUI::screensaverCacheKey() const
+string RemoteUI::screensaverCacheKey()
 {
     return get_param("id") + "_ScreensaverTimeout";
 }
