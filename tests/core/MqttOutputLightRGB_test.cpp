@@ -328,7 +328,7 @@ struct ChangeCounter
     }
     ~ChangeCounter() { c.disconnect(); }
 
-    //Lets the echo arrive, then some more time for a duplicate to show up.
+    //Lets the events arrive
     void settle(int expected)
     {
         ExternProcSpawn::runLoopUntil([&]()
@@ -336,11 +336,6 @@ struct ChangeCounter
             return changes >= expected;
         },
                                       2000);
-        ExternProcSpawn::runLoopUntil([]()
-                                      {
-            return false;
-        },
-                                      300);
     }
 };
 
@@ -376,8 +371,21 @@ TEST_F(MqttRGBTest, AnIdenticalMessageIsNotAnnouncedTwice)
     says("r_dup", msg("ON", kRed), o, true);
     for (int i = 0; i < 3; i++)
         says("r_dup", msg("ON", kRed), o, true);
-    n.settle(1);
-    EXPECT_EQ(1, n.changes);
+
+    //Messages and events are handled in order: once the witness is announced,
+    //a duplicate announced by the messages before it would already be counted.
+    says("r_dup", msg("OFF", kRed), o, false);
+    n.settle(2);
+    EXPECT_EQ(2, n.changes);
+}
+
+TEST_F(MqttRGBTest, TheFirstOnWithoutAnyColorIsWhite)
+{
+    IOBase *o = make("r_white", z2m("r_white", true));
+    ASSERT_NE(nullptr, o);
+
+    says("r_white", "{\"state\":\"ON\"}", o, true);
+    EXPECT_EQ(ColorValue(255, 255, 255).toString(), o->get_value_string());
 }
 
 TEST_F(MqttRGBTest, OnWithoutColorLightsAnOffLightWithItsLastColor)

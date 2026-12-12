@@ -70,6 +70,36 @@ protected:
         subscribeStatusTopics();
     }
 
+    enum class DeviceState { Unknown, On, Off };
+
+    //On/off state of the last message, read with path_state/on_value/off_value
+    DeviceState readDeviceState()
+    {
+        const Params &params = this->get_params();
+        if (!params.Exists("path_state"))
+            return DeviceState::Unknown;
+
+        bool err;
+        const string st = ctrl->getValue(params, err, "topic_sub", "path_state");
+        if (err)
+            return DeviceState::Unknown;
+
+        if (st == (params.Exists("off_value") ? params.get_param_const("off_value") : "OFF"))
+            return DeviceState::Off;
+        if (st == (params.Exists("on_value") ? params.get_param_const("on_value") : "ON"))
+            return DeviceState::On;
+        return DeviceState::Unknown;
+    }
+
+    //Publishes the payload of data_on / data_off when configured
+    bool publishCommand(const char *param)
+    {
+        if (!this->get_params().Exists(param))
+            return false;
+        ctrl->publishTopic(this->get_param("topic_pub"), this->get_param(param));
+        return true;
+    }
+
     void subscribeStatusTopics()
     {
         for (auto &s: ctrl->subscribeStatusTopics(this))

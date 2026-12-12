@@ -28,12 +28,8 @@ REGISTER_IO(MqttOutputLightRGB)
 MqttOutputLightRGB::MqttOutputLightRGB(Params &p):
     MqttIOBase(p, "MqttOutputLightRGB", _("Control RGB lights through mqtt broker"))
 {
-    //T3.2c fix: broker feedback used to be ignored (dead readValue() with a
-    //blocking TODO) while setColor() emitted events unconditionally. Now the
-    //IO uses the real state: the change event is emitted when the broker
-    //confirms the new color/state on topic_sub, like MqttOutputLight does.
-    //Known limitation: the payload has no separate on/off state, so OFF is
-    //inferred from a black color feedback (see stateFromColor()).
+    //The payload has no separate on/off state unless path_state is set:
+    //then OFF is inferred from a black color (see stateFromColor()).
     useRealState = true;
 
     ioDoc->paramAdd("data", _("The data sent when publishing color to topic. The __##VALUE_R##__  __##VALUE_G##__  __##VALUE_B##__ or __##VALUE_HEX##__ or __##VALUE_X##__ __##VALUE_Y##__ __##VALUE_BRIGHTNESS##__ contained in data is substituted "
@@ -81,29 +77,24 @@ void MqttOutputLightRGB::readValue()
     const Params &params = get_params();
     bool err;
 
-    if (params.Exists("path_state"))
+    const DeviceState st = readDeviceState();
+
+    if (st == DeviceState::Off)
     {
-        const string st = ctrl->getValue(params, err, "topic_sub", "path_state");
-        const string offV = params.Exists("off_value") ? params.get_param_const("off_value") : "OFF";
-        const string onV = params.Exists("on_value") ? params.get_param_const("on_value") : "ON";
+        //A device keeps its color while off: it must not make it look lit
+        deviceOn = false;
+        report(color, false);
+        return;
+    }
 
-        if (!err && st == offV)
-        {
-            //A device keeps its color while off: it must not make it look lit
-            deviceOn = false;
-            report(color, false);
-            return;
-        }
-
-        if (!err && st == onV)
-        {
-            //A message without a usable color keeps the last known one
-            ColorValue c = ctrl->getValueColor(params, err);
-            auto [newColor, newState] = stateFromState(err ? color : c, color);
-            deviceOn = true;
-            report(newColor, newState);
-            return;
-        }
+    if (st == DeviceState::On)
+    {
+        //A message without a usable color keeps the last known one
+        ColorValue c = ctrl->getValueColor(params, err);
+        auto [newColor, newState] = stateFromState(err ? color : c, color);
+        deviceOn = true;
+        report(newColor, newState);
+        return;
     }
 
     ColorValue c = ctrl->getValueColor(params, err);
@@ -125,15 +116,13 @@ void MqttOutputLightRGB::setColorReal(const ColorValue &c, bool _state)
     if (!_state) //turn light off directly
     {
         deviceOn = false;
-        if (params.Exists("data_off"))
-            ctrl->publishTopic(get_param("topic_pub"), get_param("data_off"));
-        else
+        if (!publishCommand("data_off"))
             ctrl->setValueColor(params, ColorValue(0, 0, 0));
         return;
     }
 
-    if (!deviceOn && params.Exists("data_on"))
-        ctrl->publishTopic(get_param("topic_pub"), get_param("data_on"));
+    if (!deviceOn)
+        publishCommand("data_on");
     deviceOn = true;
     ctrl->setValueColor(params, c);
 }

@@ -279,7 +279,7 @@ TEST_F(MqttDimmerTest, AMessageWithoutStateNorBrightnessKeepsTheLevel)
         return changes >= 1;
     });
     EXPECT_EQ("50", o->get_value_string());
-    //the witness message proves the one before has been processed
+    //messages are handled in order: once this one is processed, the one before it was too
     brokerSays("t/d_none", "{\"linkquality\":10}", []()
                {
         return true;
