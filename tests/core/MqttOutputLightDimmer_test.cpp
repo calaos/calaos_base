@@ -264,14 +264,34 @@ TEST_F(MqttDimmerTest, AMessageWithoutStateNorBrightnessKeepsTheLevel)
     IOBase *o = make("d_none", z2m("d_none", true));
     ASSERT_NE(nullptr, o);
 
-    says("d_none", "{\"brightness\":127,\"state\":\"ON\"}", o, "50");
+    int changes = 0;
+    sigc::connection c = EventManager::Instance().newEvent.connect(
+        [&](const CalaosEvent &ev)
+        {
+        const Json j = ev.toJson();
+        if (ev.getType() == CalaosEvent::EventIOChanged && j.at("data").value("id", "") == "d_none")
+            changes++;
+    });
+
+    //the event comes after the value: wait for it
+    brokerSays("t/d_none", "{\"brightness\":127,\"state\":\"ON\"}", [&]()
+               {
+        return changes >= 1;
+    });
+    EXPECT_EQ("50", o->get_value_string());
     //the witness message proves the one before has been processed
     brokerSays("t/d_none", "{\"linkquality\":10}", []()
                {
         return true;
     });
-    says("d_none", "{\"brightness\":254,\"state\":\"ON\"}", o, "100");
+    brokerSays("t/d_none", "{\"brightness\":254,\"state\":\"ON\"}", [&]()
+               {
+        return changes >= 2;
+    });
     EXPECT_EQ("100", o->get_value_string());
+    //exactly 50 then 100: a level read from the linkquality message would add an event
+    EXPECT_EQ(2, changes);
+    c.disconnect();
 }
 
 TEST_F(MqttDimmerTest, AnUnknownStateFallsBackOnTheBrightness)
@@ -318,11 +338,37 @@ TEST_F(MqttDimmerTest, TheConvertedLevelIsClamped)
 TEST_F(MqttDimmerTest, ANonFiniteConversionReadsAsNothing)
 {
     Params p = z2m("d_nan", false);
-    p.Add("in_expr", "x / 0 - x / 0");
+    p.Add("in_expr", "x > 200 ? x / 0 - x / 0 : x / 2.54");
     IOBase *o = make("d_nan", p);
     ASSERT_NE(nullptr, o);
 
-    says("d_nan", "{\"brightness\":127}", o, "0");
+    int changes = 0;
+    sigc::connection c = EventManager::Instance().newEvent.connect(
+        [&](const CalaosEvent &ev)
+        {
+        const Json j = ev.toJson();
+        if (ev.getType() == CalaosEvent::EventIOChanged && j.at("data").value("id", "") == "d_nan")
+            changes++;
+    });
+
+    brokerSays("t/d_nan", "{\"brightness\":127}", [&]()
+               {
+        return changes >= 1;
+    });
+    EXPECT_EQ("50", o->get_value_string());
+    //not a number: ignored, not read as 0
+    brokerSays("t/d_nan", "{\"brightness\":250}", []()
+               {
+        return true;
+    });
+    brokerSays("t/d_nan", "{\"brightness\":51}", [&]()
+               {
+        return changes >= 2;
+    });
+    EXPECT_EQ("20", o->get_value_string());
+    //exactly 50 then 20: the ignored message would add an event
+    EXPECT_EQ(2, changes);
+    c.disconnect();
 }
 
 //set/true/false assign value before the device answers: the answer is still an event.
