@@ -37,6 +37,14 @@ protected:
     //What the device is known to be doing, to publish data_on only on an off -> on transition
     bool deviceOn = false;
 
+    //Last color/state read from the device. A command sets the optimistic value
+    //first, so comparing the echo with it alone would swallow the change event.
+    bool hasReported = false;
+    bool reportedState = false;
+    ColorValue reportedColor;
+
+    void report(const ColorValue &c, bool s);
+
 public:
     MqttOutputLightRGB(Params &p);
 

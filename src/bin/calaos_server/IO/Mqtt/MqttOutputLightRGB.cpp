@@ -60,6 +60,22 @@ MqttOutputLightRGB::MqttOutputLightRGB(Params &p):
     cInfoDom("output") << "MqttOutputLightRGB::MqttOutputLightRGB()";
 }
 
+void MqttOutputLightRGB::report(const ColorValue &c, bool s)
+{
+    const bool differsFromCurrent = s != state || c != color;
+    const bool differsFromReported = !hasReported || s != reportedState || c != reportedColor;
+
+    hasReported = true;
+    reportedState = s;
+    reportedColor = c;
+
+    stateUpdated(c, s);
+
+    //stateUpdated() announces only a change from the optimistic value
+    if (!differsFromCurrent && differsFromReported)
+        emitChange();
+}
+
 void MqttOutputLightRGB::readValue()
 {
     const Params &params = get_params();
@@ -75,7 +91,7 @@ void MqttOutputLightRGB::readValue()
         {
             //A device keeps its color while off: it must not make it look lit
             deviceOn = false;
-            stateUpdated(color, false);
+            report(color, false);
             return;
         }
 
@@ -85,7 +101,7 @@ void MqttOutputLightRGB::readValue()
             ColorValue c = ctrl->getValueColor(params, err);
             auto [newColor, newState] = stateFromState(err ? color : c, color);
             deviceOn = true;
-            stateUpdated(newColor, newState);
+            report(newColor, newState);
             return;
         }
     }
@@ -97,7 +113,7 @@ void MqttOutputLightRGB::readValue()
 
     auto [newColor, newState] = stateFromColor(c, color);
     deviceOn = newState;
-    stateUpdated(newColor, newState);
+    report(newColor, newState);
 }
 
 void MqttOutputLightRGB::setColorReal(const ColorValue &c, bool _state)

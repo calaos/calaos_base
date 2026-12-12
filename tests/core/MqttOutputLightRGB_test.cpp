@@ -117,7 +117,7 @@ Session &session()
 }
 
 //Next frame the server wrote that is a publish (the config frame is skipped).
-bool nextPublish(Params &out)
+bool nextPublish(Params &out, int timeoutMs = 5000)
 {
     Session &s = session();
     ExternProcMessage frame;
@@ -144,7 +144,7 @@ bool nextPublish(Params &out)
         }
         return false;
     },
-                                  5000);
+                                  timeoutMs);
 
     return got;
 }
@@ -207,6 +207,12 @@ protected:
         CoreFixture::SetUp();
         loadConfig();
         ASSERT_TRUE(session().ok) << "stand-in sidecar not set up";
+
+        //Publishes left unread by an earlier test must not answer this one.
+        Params stale;
+        while (nextPublish(stale, 50))
+        {
+        }
     }
 
     IOBase *make(const std::string &id, Params extra)
@@ -302,6 +308,109 @@ TEST_F(MqttRGBTest, WithoutTheNewParametersTheColorAloneDecides)
     o->set_value(false);
     ASSERT_TRUE(nextPublish(pub));
     EXPECT_NE(std::string::npos, pub["payload"].find("#000000"));
+}
+
+//Counts the change events of one IO while alive.
+struct ChangeCounter
+{
+    int changes = 0;
+    sigc::connection c;
+
+    explicit ChangeCounter(const std::string &id)
+    {
+        c = EventManager::Instance().newEvent.connect(
+            [this, id](const CalaosEvent &ev)
+            {
+            const Json j = ev.toJson();
+            if (ev.getType() == CalaosEvent::EventIOChanged && j.at("data").value("id", "") == id)
+                changes++;
+        });
+    }
+    ~ChangeCounter() { c.disconnect(); }
+
+    //Lets the echo arrive, then some more time for a duplicate to show up.
+    void settle(int expected)
+    {
+        ExternProcSpawn::runLoopUntil([&]()
+                                      {
+            return changes >= expected;
+        },
+                                      2000);
+        ExternProcSpawn::runLoopUntil([]()
+                                      {
+            return false;
+        },
+                                      300);
+    }
+};
+
+TEST_F(MqttRGBTest, ACommandIsAnnouncedWhenTheDeviceEchoesIt)
+{
+    IOBase *o = make("r_echo", z2m("r_echo", true));
+    ASSERT_NE(nullptr, o);
+
+    //Events are delivered later than the state changes: count from the start.
+    ChangeCounter n("r_echo");
+    says("r_echo", msg("ON", kRed), o, true);
+    says("r_echo", msg("OFF", kRed), o, false);
+    n.settle(2);
+    ASSERT_EQ(2, n.changes);
+
+    o->set_value(true);
+    says("r_echo", msg("ON", kRed), o, true);
+    n.settle(3);
+    EXPECT_EQ(3, n.changes);
+
+    o->set_value(false);
+    says("r_echo", msg("OFF", kRed), o, false);
+    n.settle(4);
+    EXPECT_EQ(4, n.changes);
+}
+
+TEST_F(MqttRGBTest, AnIdenticalMessageIsNotAnnouncedTwice)
+{
+    IOBase *o = make("r_dup", z2m("r_dup", true));
+    ASSERT_NE(nullptr, o);
+
+    ChangeCounter n("r_dup");
+    says("r_dup", msg("ON", kRed), o, true);
+    for (int i = 0; i < 3; i++)
+        says("r_dup", msg("ON", kRed), o, true);
+    n.settle(1);
+    EXPECT_EQ(1, n.changes);
+}
+
+TEST_F(MqttRGBTest, OnWithoutColorLightsAnOffLightWithItsLastColor)
+{
+    IOBase *o = make("r_relight", z2m("r_relight", true));
+    ASSERT_NE(nullptr, o);
+
+    says("r_relight", msg("ON", kGreen), o, true);
+    const std::string green = o->get_value_string();
+    says("r_relight", msg("OFF", kGreen), o, false);
+    says("r_relight", "{\"state\":\"ON\"}", o, true);
+    EXPECT_EQ(green, o->get_value_string());
+
+    //and the light can be switched off again
+    o->set_value(false);
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"state\": \"OFF\"}", pub["payload"]);
+}
+
+TEST_F(MqttRGBTest, ABlackColorOnAnOnDeviceKeepsTheLastColor)
+{
+    IOBase *o = make("r_black", z2m("r_black", true));
+    ASSERT_NE(nullptr, o);
+
+    says("r_black", msg("ON", kRed), o, true);
+    const std::string red = o->get_value_string();
+
+    //Messages are handled in order: once OFF is seen, the black ON was handled too.
+    says("r_black", msg("ON", "\"color\":{\"x\":0.3,\"y\":0.3},\"brightness\":0"), o, true);
+    says("r_black", msg("OFF", kRed), o, false);
+    says("r_black", "{\"state\":\"ON\"}", o, true);
+    EXPECT_EQ(red, o->get_value_string());
 }
 
 TEST_F(MqttRGBTest, TheIODocListsTheNewParameters)
