@@ -266,7 +266,10 @@ TEST_F(MqttDimmerTest, AMessageWithoutStateNorBrightnessKeepsTheLevel)
 
     says("d_none", "{\"brightness\":127,\"state\":\"ON\"}", o, "50");
     //the witness message proves the one before has been processed
-    brokerSays("t/d_none", "{\"linkquality\":10}", []() { return true; });
+    brokerSays("t/d_none", "{\"linkquality\":10}", []()
+               {
+        return true;
+    });
     says("d_none", "{\"brightness\":254,\"state\":\"ON\"}", o, "100");
     EXPECT_EQ("100", o->get_value_string());
 }
@@ -341,25 +344,37 @@ TEST_F(MqttDimmerTest, ACommandEchoedByTheDeviceIsAnnounced)
         });
 
         //the value starts at 0 already: only the event proves the message was handled
-        brokerSays("t/" + n, "{\"brightness\":0}", [&]() { return changes >= 1; });
+        brokerSays("t/" + n, "{\"brightness\":0}", [&]()
+                   {
+            return changes >= 1;
+        });
         const int base = changes;
 
         o->set_value(std::string("set 50"));
         Params pub;
         ASSERT_TRUE(nextPublish(pub));
-        brokerSays("t/" + n, "{\"brightness\":127,\"state\":\"ON\"}", [&]() { return changes >= base + 1; });
+        brokerSays("t/" + n, "{\"brightness\":127,\"state\":\"ON\"}", [&]()
+                   {
+            return changes >= base + 1;
+        });
         EXPECT_EQ("50", o->get_value_string());
         EXPECT_EQ(base + 1, changes) << "set 50";
 
         o->set_value(false);
         ASSERT_TRUE(nextPublish(pub));
-        brokerSays("t/" + n, withState ? "{\"brightness\":3,\"state\":\"OFF\"}" : "{\"brightness\":0}", [&]() { return changes >= base + 2; });
+        brokerSays("t/" + n, withState ? "{\"brightness\":3,\"state\":\"OFF\"}" : "{\"brightness\":0}", [&]()
+                   {
+            return changes >= base + 2;
+        });
         EXPECT_EQ("0", o->get_value_string());
         EXPECT_EQ(base + 2, changes) << "false";
 
         o->set_value(true);
         ASSERT_TRUE(nextPublish(pub));
-        brokerSays("t/" + n, "{\"brightness\":127,\"state\":\"ON\"}", [&]() { return changes >= base + 3; });
+        brokerSays("t/" + n, "{\"brightness\":127,\"state\":\"ON\"}", [&]()
+                   {
+            return changes >= base + 3;
+        });
         EXPECT_EQ("50", o->get_value_string());
         EXPECT_EQ(base + 3, changes) << "true";
 
