@@ -8750,3 +8750,27 @@ core_RemoteUIClimateProgram_test_DEPENDENCIES = $(CALAOS_SERVER_BUILDDIR)/IPCam/
                   $(CORE_TEST_DEPS) \
                   $(top_builddir)/src/lib/libcalaos_common.la
 endif
+
+#MqttOutputLightDimmer: the on/off state read from path_state, data_on/data_off,
+#and no re-announcement of an unchanged level, on a real IO and a real MqttCtrl.
+#Stand-in sidecar, no broker (same as core/MqttOutputString_test). Own main().
+if HAVE_GTEST
+TESTS += core/MqttOutputLightDimmer_test
+check_PROGRAMS += core/MqttOutputLightDimmer_test
+core_MqttOutputLightDimmer_test_SOURCES = core/MqttOutputLightDimmer_test.cpp \
+                  core/CalaosCoreFixture.cpp \
+                  core/CalaosCoreFixture.h \
+                  core/ExternProcSpawnHarness.h
+core_MqttOutputLightDimmer_test_CPPFLAGS = $(CORE_TEST_CPPFLAGS) \
+                  -I$(top_srcdir)/src/bin/calaos_server/IO/Mqtt
+MQTT_OUTPUT_DIMMER_OBJECTS = \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/OutputLightDimmer.$(OBJEXT) \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttBrokerslist.$(OBJEXT) \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttCtrl.$(OBJEXT) \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttOutputLightDimmer.$(OBJEXT)
+core_MqttOutputLightDimmer_test_LDADD = $(MQTT_OUTPUT_DIMMER_OBJECTS) \
+                  $(CORE_TEST_LDADD)
+core_MqttOutputLightDimmer_test_DEPENDENCIES = $(MQTT_OUTPUT_DIMMER_OBJECTS) \
+                  $(CORE_TEST_DEPS) \
+                  $(top_builddir)/src/lib/libcalaos_common.la
+endif
