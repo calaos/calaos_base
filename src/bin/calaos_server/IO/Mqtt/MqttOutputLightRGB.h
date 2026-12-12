@@ -34,6 +34,9 @@ protected:
     void readValue();
     virtual void setColorReal(const ColorValue &color, bool state) override;
 
+    //What the device is known to be doing, to publish data_on only on an off -> on transition
+    bool deviceOn = false;
+
 public:
     MqttOutputLightRGB(Params &p);
 
@@ -50,6 +53,16 @@ public:
     {
         if (incoming == ColorValue(0, 0, 0))
             return { current, false };
+        return { incoming, true };
+    }
+
+    //With a reported on/off state the color no longer tells on from off: a black
+    //color on an ON device keeps the last color rather than going black.
+    static std::pair<ColorValue, bool> stateFromState(const ColorValue &incoming,
+                                                      const ColorValue &current)
+    {
+        if (incoming == ColorValue(0, 0, 0))
+            return { current, true };
         return { incoming, true };
     }
 };
