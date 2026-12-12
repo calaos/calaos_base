@@ -8750,3 +8750,26 @@ core_RemoteUIClimateProgram_test_DEPENDENCIES = $(CALAOS_SERVER_BUILDDIR)/IPCam/
                   $(CORE_TEST_DEPS) \
                   $(top_builddir)/src/lib/libcalaos_common.la
 endif
+
+#MqttOutputLightRGB: the on/off state read from path_state, data_on/data_off, on a real IO and a real MqttCtrl.
+#Stand-in sidecar, no broker (same as core/MqttOutputString_test). Own main().
+if HAVE_GTEST
+TESTS += core/MqttOutputLightRGB_test
+check_PROGRAMS += core/MqttOutputLightRGB_test
+core_MqttOutputLightRGB_test_SOURCES = core/MqttOutputLightRGB_test.cpp \
+                  core/CalaosCoreFixture.cpp \
+                  core/CalaosCoreFixture.h \
+                  core/ExternProcSpawnHarness.h
+core_MqttOutputLightRGB_test_CPPFLAGS = $(CORE_TEST_CPPFLAGS) \
+                  -I$(top_srcdir)/src/bin/calaos_server/IO/Mqtt
+MQTT_OUTPUT_RGB_OBJECTS = \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/OutputLightRGB.$(OBJEXT) \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttBrokerslist.$(OBJEXT) \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttCtrl.$(OBJEXT) \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttOutputLightRGB.$(OBJEXT)
+core_MqttOutputLightRGB_test_LDADD = $(MQTT_OUTPUT_RGB_OBJECTS) \
+                  $(CORE_TEST_LDADD)
+core_MqttOutputLightRGB_test_DEPENDENCIES = $(MQTT_OUTPUT_RGB_OBJECTS) \
+                  $(CORE_TEST_DEPS) \
+                  $(top_builddir)/src/lib/libcalaos_common.la
+endif

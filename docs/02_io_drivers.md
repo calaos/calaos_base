@@ -462,6 +462,20 @@ C'est pourtant la forme donnée par la description du paramètre publiée à cal
 - `MqttOutputLightRGB` : `data` (avec `__##VALUE_R##__`, `__##VALUE_G##__`, `__##VALUE_B##__`,
   `__##VALUE_HEX##__`, ou `__##VALUE_X##__` / `__##VALUE_Y##__` /
   `__##VALUE_BRIGHTNESS##__`), plus `path_x`, `path_y`, `path_brightness`.
+  Paramètres optionnels pour un appareil qui garde sa couleur une fois éteint (zigbee2mqtt) :
+  `path_state` (chemin JSON du champ d'état), `on_value` / `off_value` (défauts `ON` / `OFF`),
+  `data_on` / `data_off` (payloads publiés sur `topic_pub`, sans substitution ; `data_on` précède
+  la couleur à chaque passage éteint → allumé, `data_off` remplace la couleur noire). État
+  `off_value` : lumière éteinte, même si la couleur est non noire ; état `on_value` : allumée,
+  avec la couleur lue, ou la dernière couleur connue si le message n'en porte pas. Sans
+  `path_state`, l'extinction reste déduite d'une couleur noire.
+
+  ```xml
+  <calaos:output type="MqttOutputLightRGB" name="Ruban" topic_pub="zigbee2mqtt/ruban/set"
+    topic_sub="zigbee2mqtt/ruban" path_x="color/x" path_y="color/y" path_brightness="brightness"
+    path_state="state" data_on="{&quot;state&quot;:&quot;ON&quot;}" data_off="{&quot;state&quot;:&quot;OFF&quot;}"
+    data="{&quot;color&quot;:{&quot;x&quot;:__##VALUE_X##__,&quot;y&quot;:__##VALUE_Y##__},&quot;brightness&quot;:__##VALUE_BRIGHTNESS##__}"/>
+  ```
 - `MqttOutputShutter` : `topic_pub`, `topic_sub` (**optionnel** ici), `payload_open` /
   `payload_close` / `payload_stop` (défauts `OPEN` / `CLOSE` / `STOP`), `state_open` /
   `state_close` (défauts `open` / `closed`). Sans `topic_sub`, l'état est géré par la logique
