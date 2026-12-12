@@ -243,6 +243,21 @@ TEST_F(MqttDimmerTest, OnStateGivesTheConvertedBrightness)
     says("d_on", "{\"brightness\":1,\"state\":\"ON\"}", o, "1");
 }
 
+TEST_F(MqttDimmerTest, AMessageWithoutBrightnessKeepsTheLevel)
+{
+    IOBase *o = make("d_nob", z2m("d_nob", true));
+    ASSERT_NE(nullptr, o);
+
+    says("d_nob", "{\"brightness\":127,\"state\":\"ON\"}", o, "50");
+    //nothing to read: the level must not fall to 0
+    brokerSays("t/d_nob", "{\"state\":\"ON\"}", []()
+               {
+        return true;
+    });
+    EXPECT_EQ("50", o->get_value_string());
+    says("d_nob", "{\"brightness\":254,\"state\":\"ON\"}", o, "100");
+}
+
 TEST_F(MqttDimmerTest, TrueAfterAnOffStateRepublishesDataOn)
 {
     IOBase *o = make("d_true", z2m("d_true", true));
