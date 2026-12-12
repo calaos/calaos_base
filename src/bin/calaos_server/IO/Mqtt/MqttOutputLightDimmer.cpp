@@ -106,16 +106,14 @@ int MqttOutputLightDimmer::readLevel(bool &ok)
     }
 
     const double raw = ctrl->getValueDouble(params, err);
-    if (err)
+    // ON without a brightness (an external switch-on): the light is lit, at its last level
+    if (err && stateOn)
     {
-        // ON without a brightness (an external switch-on): the light is lit, at its last level
-        if (!stateOn)
-            return 0;
         ok = true;
         return value > 0 ? value : std::max(1, old_value);
     }
 
-    const double pct = convertValue(params, "in", raw);
+    const double pct = err ? std::nan("") : convertValue(params, "in", raw);
     if (!std::isfinite(pct))
         return 0;
 
