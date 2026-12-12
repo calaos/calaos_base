@@ -28,8 +28,8 @@ REGISTER_IO(MqttOutputLightRGB)
 MqttOutputLightRGB::MqttOutputLightRGB(Params &p):
     MqttIOBase(p, "MqttOutputLightRGB", _("Control RGB lights through mqtt broker"))
 {
-    //The payload has no separate on/off state unless path_state is set:
-    //then OFF is inferred from a black color (see stateFromColor()).
+    //Without path_state the payload has no on/off: OFF is inferred from a
+    //black color (see stateFromColor()).
     useRealState = true;
 
     ioDoc->paramAdd("data", _("The data sent when publishing color to topic. The __##VALUE_R##__  __##VALUE_G##__  __##VALUE_B##__ or __##VALUE_HEX##__ or __##VALUE_X##__ __##VALUE_Y##__ __##VALUE_BRIGHTNESS##__ contained in data is substituted "
@@ -116,13 +116,13 @@ void MqttOutputLightRGB::setColorReal(const ColorValue &c, bool _state)
     if (!_state) //turn light off directly
     {
         deviceOn = false;
-        if (!publishCommand("data_off"))
+        if (!publishDataParam("data_off"))
             ctrl->setValueColor(params, ColorValue(0, 0, 0));
         return;
     }
 
     if (!deviceOn)
-        publishCommand("data_on");
+        publishDataParam("data_on");
     deviceOn = true;
     ctrl->setValueColor(params, c);
 }

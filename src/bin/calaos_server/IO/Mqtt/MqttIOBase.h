@@ -31,7 +31,7 @@
 namespace Calaos
 {
 
-//T3.2c: shared constructor plumbing for the thin Mqtt IO subclasses.
+//Shared constructor plumbing for the thin Mqtt IO subclasses.
 //Every Mqtt IO documents itself the same way (friendly name, description,
 //MqttCtrl::commonDoc) and resolves its MqttCtrl from the brokers list.
 //
@@ -96,8 +96,9 @@ protected:
         return DeviceState::Unknown;
     }
 
-    //Publishes the payload of data_on / data_off when configured
-    bool publishCommand(const char *param)
+    //false when the param is absent, so the caller can fall back (the RGB sends
+    //a black color when data_off is not configured)
+    bool publishDataParam(const char *param)
     {
         if (!this->get_params().Exists(param))
             return false;

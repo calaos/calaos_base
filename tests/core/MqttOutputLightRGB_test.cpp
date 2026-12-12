@@ -314,16 +314,21 @@ TEST_F(MqttRGBTest, WithoutTheNewParametersTheColorAloneDecides)
 struct ChangeCounter
 {
     int changes = 0;
+    //an event was announced while the light read OFF
+    bool lastOff = false;
     sigc::connection c;
 
-    explicit ChangeCounter(const std::string &id)
+    explicit ChangeCounter(const std::string &id, IOBase *o = nullptr)
     {
         c = EventManager::Instance().newEvent.connect(
-            [this, id](const CalaosEvent &ev)
+            [this, id, o](const CalaosEvent &ev)
             {
             const Json j = ev.toJson();
-            if (ev.getType() == CalaosEvent::EventIOChanged && j.at("data").value("id", "") == id)
-                changes++;
+            if (ev.getType() != CalaosEvent::EventIOChanged || j.at("data").value("id", "") != id)
+                return;
+            changes++;
+            if (o && !o->get_value_bool())
+                lastOff = true;
         });
     }
     ~ChangeCounter() { c.disconnect(); }
@@ -367,15 +372,19 @@ TEST_F(MqttRGBTest, AnIdenticalMessageIsNotAnnouncedTwice)
     IOBase *o = make("r_dup", z2m("r_dup", true));
     ASSERT_NE(nullptr, o);
 
-    ChangeCounter n("r_dup");
+    ChangeCounter n("r_dup", o);
     says("r_dup", msg("ON", kRed), o, true);
     for (int i = 0; i < 3; i++)
         says("r_dup", msg("ON", kRed), o, true);
 
-    //Messages and events are handled in order: once the witness is announced,
+    //Events are emitted in message order: once the witness OFF is announced,
     //a duplicate announced by the messages before it would already be counted.
     says("r_dup", msg("OFF", kRed), o, false);
-    n.settle(2);
+    ExternProcSpawn::runLoopUntil([&]()
+                                  {
+        return n.lastOff;
+    },
+                                  2000);
     EXPECT_EQ(2, n.changes);
 }
 

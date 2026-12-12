@@ -147,7 +147,7 @@ bool MqttOutputLightDimmer::set_on_real()
 
     // The device restores its own last brightness on a bare ON
     value = old_value;
-    return publishCommand("data_on");
+    return publishDataParam("data_on");
 }
 
 bool MqttOutputLightDimmer::set_off_real()
@@ -157,7 +157,7 @@ bool MqttOutputLightDimmer::set_off_real()
 
     old_value = value;
     value = 0;
-    return publishCommand("data_off");
+    return publishDataParam("data_off");
 }
 
 bool MqttOutputLightDimmer::set_value_real(int val)

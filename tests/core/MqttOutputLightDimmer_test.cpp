@@ -279,16 +279,15 @@ TEST_F(MqttDimmerTest, AMessageWithoutStateNorBrightnessKeepsTheLevel)
         return changes >= 1;
     });
     EXPECT_EQ("50", o->get_value_string());
-    //messages are handled in order: once this one is processed, the one before it was too
+    //not waited for (it announces nothing): the next message is handled after it
     brokerSays("t/d_none", "{\"linkquality\":10}", []()
                {
         return true;
     });
     brokerSays("t/d_none", "{\"brightness\":254,\"state\":\"ON\"}", [&]()
                {
-        return changes >= 2;
+        return o->get_value_string() == "100" && changes >= 2;
     });
-    EXPECT_EQ("100", o->get_value_string());
     //exactly 50 then 100: a level read from the linkquality message would add an event
     EXPECT_EQ(2, changes);
     c.disconnect();
