@@ -31,7 +31,11 @@ class MqttOutputLightDimmer : public MqttIOBase<OutputLightDimmer>
 {
 protected:
     void readValue();
+    // Dimmer level 0-100 from the last message; ok=false when it carries nothing usable
+    int readLevel(bool &ok);
     virtual bool set_value_real(int val) override;
+    virtual bool set_on_real() override;
+    virtual bool set_off_real() override;
 
 public:
     MqttOutputLightDimmer(Params &p);

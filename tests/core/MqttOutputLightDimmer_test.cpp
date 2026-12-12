@@ -1,0 +1,338 @@
+/******************************************************************************
+ **  Copyright (c) 2006-2026, Calaos. All Rights Reserved.
+ **
+ **  This file is part of Calaos.
+ **
+ **  Calaos is free software; you can redistribute it and/or modify
+ **  it under the terms of the GNU General Public License as published by
+ **  the Free Software Foundation; either version 3 of the License, or
+ **  (at your option) any later version.
+ **
+ **  Calaos is distributed in the hope that it will be useful,
+ **  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ **  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ **  GNU General Public License for more details.
+ **
+ **  You should have received a copy of the GNU General Public License
+ **  along with Foobar; if not, write to the Free Software
+ **  Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
+ **
+ ******************************************************************************/
+
+/*
+ * MqttOutputLightDimmer: state read from `path_state`, payloads published for on/off,
+ * and the level it settles on.
+ *
+ * The IOs are real (IOFactory, real MqttCtrl). The sidecar is a stand-in: a
+ * recorder script that sleeps, and this test connecting to the server's socket
+ * in its place - frames the server writes are the publishes, frames written
+ * here are broker messages. No broker, no network.
+ */
+
+#include <gtest/gtest.h>
+
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+
+#include <cstring>
+#include <vector>
+#include <string>
+
+#include "CalaosCoreFixture.h"
+#include "ExternProc.h"
+#include "ExternProcSpawnHarness.h"
+#include "MqttBrokersList.h"
+#include "MqttCtrl.h"
+#include "EventManager.h"
+#include "MqttWire.h"
+
+using namespace Calaos;
+using namespace CalaosTest;
+
+namespace
+{
+
+const char *const kHost = "192.0.2.62";
+const char *const kPort = "1887";
+
+struct Session
+{
+    bool ok = false;
+    int fd = -1;
+    std::string rx;
+};
+
+Session &session()
+{
+    static Session *s = nullptr;
+    if (s)
+        return *s;
+
+    s = new Session();
+
+    //The sidecar must stay alive, or the server respawns it and drops us.
+    if (!ExternProcSpawn::install("calaos_mqtt", 0, 600))
+        return *s;
+
+    Params bp;
+    bp.Add("host", kHost);
+    bp.Add("port", kPort);
+    MqttBrokersList::Instance().get_ctrl(bp);
+
+    if (!ExternProcSpawn::runLoopUntil(
+            []()
+            {
+        return !ExternProcSpawn::launches("calaos_mqtt").empty();
+            },
+            8000))
+        return *s;
+
+    const auto argv = ExternProcSpawn::launches("calaos_mqtt")[0];
+    if (argv.size() < 3)
+        return *s;
+
+    s->fd = ::socket(AF_UNIX, SOCK_STREAM, 0);
+    struct sockaddr_un remote;
+    ::memset(&remote, 0, sizeof(remote));
+    remote.sun_family = AF_UNIX;
+    ::strncpy(remote.sun_path, argv[2].c_str(), sizeof(remote.sun_path) - 1);
+    if (s->fd < 0 || ::connect(s->fd, (struct sockaddr *)&remote, sizeof(remote)) != 0)
+        return *s;
+
+    //The server only has a client once it has accepted us, and what it sends
+    //before that is dropped: the config frame is the proof it did.
+    ExternProcMessage frame;
+    s->ok = ExternProcSpawn::runLoopUntil([&]()
+                                          {
+        char buf[4096];
+        const ssize_t n = ::recv(s->fd, buf, sizeof(buf), MSG_DONTWAIT);
+        if (n > 0)
+            s->rx.append(buf, buf + n);
+        return frame.processFrameData(s->rx) && frame.isValid();
+    },
+                                          8000);
+
+    return *s;
+}
+
+//Next frame the server wrote that is a publish (the config frame is skipped).
+bool nextPublish(Params &out)
+{
+    Session &s = session();
+    ExternProcMessage frame;
+    bool got = false;
+
+    ExternProcSpawn::runLoopUntil([&]()
+                                  {
+        char buf[4096];
+        const ssize_t n = ::recv(s.fd, buf, sizeof(buf), MSG_DONTWAIT);
+        if (n > 0)
+            s.rx.append(buf, buf + n);
+
+        while (frame.processFrameData(s.rx) && frame.isValid())
+        {
+            Params p;
+            const bool decoded = MqttWire::decodeMessage(frame.getPayload(), p);
+            frame.clear();
+            if (decoded && !p.Exists("action"))
+            {
+                out = p;
+                got = true;
+                return true;
+            }
+        }
+        return false;
+    },
+                                  5000);
+
+    return got;
+}
+
+//A message from the broker, as the sidecar would hand it over.
+void brokerSays(const std::string &topic, const std::string &payload,
+                const std::function<bool()> &settled)
+{
+    const std::string raw =
+        ExternProcMessage(MqttWire::encodeMessage(topic, payload)).getRawData();
+    ASSERT_EQ((ssize_t)raw.size(), ::send(session().fd, raw.data(), raw.size(), 0));
+    ASSERT_TRUE(ExternProcSpawn::runLoopUntil(settled, 5000))
+        << "the server never acted on the message";
+}
+
+// A z2m-like light: brightness 0-254 converted to a percent, state ON/OFF.
+Params z2m(const std::string &n, bool withState)
+{
+    Params p = {
+        { "topic_pub", "t/" + n + "/set" },
+        { "topic_sub", "t/" + n },
+        { "path", "brightness" },
+        { "data", "{\"brightness\": \"__##VALUE##__\"}" },
+        { "in_expr", "x / 2.54" },
+        { "out_expr", "x * 2.54" }
+    };
+    if (withState)
+    {
+        p.Add("path_state", "state");
+        p.Add("on_value", "ON");
+        p.Add("off_value", "OFF");
+        p.Add("data_on", "{\"state\": \"ON\"}");
+        p.Add("data_off", "{\"state\": \"OFF\"}");
+    }
+    return p;
+}
+
+void says(const std::string &n, const std::string &payload, IOBase *o, const std::string &expected)
+{
+    brokerSays("t/" + n, payload, [&]()
+               {
+        return o->get_value_string() == expected;
+    });
+}
+
+} //namespace
+
+class MqttDimmerTest: public CoreFixture
+{
+protected:
+    void SetUp() override
+    {
+        CoreFixture::SetUp();
+        loadConfig();
+        ASSERT_TRUE(session().ok) << "stand-in sidecar not set up";
+    }
+
+    IOBase *make(const std::string &id, Params extra)
+    {
+        Params p = {
+            { "type", "MqttOutputLightDimmer" },
+            { "id", id },
+            { "name", id },
+            { "host", kHost },
+            { "port", kPort },
+            { "enabled", "true" },
+            { "visible", "true" }
+        };
+        for (int i = 0; i < extra.size(); i++)
+        {
+            std::string k, v;
+            extra.get_item(i, k, v);
+            p.Add(k, v);
+        }
+        return createIO(p);
+    }
+};
+
+TEST_F(MqttDimmerTest, OffStateWithKeptBrightnessReadsAsZero)
+{
+    IOBase *o = make("d_off", z2m("d_off", true));
+    ASSERT_NE(nullptr, o);
+
+    says("d_off", "{\"brightness\":127,\"state\":\"ON\"}", o, "50");
+    says("d_off", "{\"brightness\":3,\"state\":\"OFF\"}", o, "0");
+}
+
+TEST_F(MqttDimmerTest, OnStateGivesTheConvertedBrightness)
+{
+    IOBase *o = make("d_on", z2m("d_on", true));
+    ASSERT_NE(nullptr, o);
+
+    says("d_on", "{\"brightness\":254,\"state\":\"ON\"}", o, "100");
+    says("d_on", "{\"brightness\":127,\"state\":\"ON\"}", o, "50");
+    //a device that says ON is lit even when its brightness rounds to 0
+    says("d_on", "{\"brightness\":1,\"state\":\"ON\"}", o, "1");
+}
+
+TEST_F(MqttDimmerTest, TrueAfterAnOffStateRepublishesDataOn)
+{
+    IOBase *o = make("d_true", z2m("d_true", true));
+    ASSERT_NE(nullptr, o);
+
+    says("d_true", "{\"brightness\":3,\"state\":\"OFF\"}", o, "0");
+    o->set_value(true);
+
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("t/d_true/set", pub["topic"]);
+    EXPECT_EQ("{\"state\": \"ON\"}", pub["payload"]);
+}
+
+TEST_F(MqttDimmerTest, FalsePublishesDataOff)
+{
+    IOBase *o = make("d_false", z2m("d_false", true));
+    ASSERT_NE(nullptr, o);
+
+    says("d_false", "{\"brightness\":127,\"state\":\"ON\"}", o, "50");
+    o->set_value(false);
+
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"state\": \"OFF\"}", pub["payload"]);
+}
+
+TEST_F(MqttDimmerTest, WithoutTheNewParametersTheBrightnessAloneDecides)
+{
+    IOBase *o = make("d_legacy", z2m("d_legacy", false));
+    ASSERT_NE(nullptr, o);
+
+    //the state field is ignored: this is the behaviour before path_state
+    says("d_legacy", "{\"brightness\":127,\"state\":\"OFF\"}", o, "50");
+    says("d_legacy", "{\"brightness\":0,\"state\":\"ON\"}", o, "0");
+
+    o->set_value(true);
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"brightness\": \"254\"}", pub["payload"]);
+
+    o->set_value(false);
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"brightness\": \"0\"}", pub["payload"]);
+}
+
+TEST_F(MqttDimmerTest, AnIdenticalMessageIsNotAnnouncedTwice)
+{
+    IOBase *o = make("d_dup", z2m("d_dup", true));
+    ASSERT_NE(nullptr, o);
+
+    int changes = 0;
+    sigc::connection c = EventManager::Instance().newEvent.connect(
+        [&](const CalaosEvent &ev)
+        {
+        const Json j = ev.toJson();
+        if (ev.getType() == CalaosEvent::EventIOChanged && j.at("data").value("id", "") == "d_dup")
+            changes++;
+    });
+
+    says("d_dup", "{\"brightness\":127,\"state\":\"ON\"}", o, "50");
+    for (int i = 0; i < 3; i++)
+        says("d_dup", "{\"brightness\":127,\"state\":\"ON\"}", o, "50");
+    ExternProcSpawn::runLoopUntil([]()
+                                  {
+        return false;
+    },
+                                  300);
+    c.disconnect();
+
+    EXPECT_EQ(1, changes);
+}
+
+TEST_F(MqttDimmerTest, TheIODocListsTheNewParameters)
+{
+    IOBase *o = make("d_doc", z2m("d_doc", true));
+    ASSERT_NE(nullptr, o);
+
+    const std::string doc = o->getDoc()->genDocJson().dump();
+    for (const char *k: { "path_state", "on_value", "off_value", "data_on", "data_off" })
+        EXPECT_NE(std::string::npos, doc.find(std::string("\"") + k + "\"")) << k;
+}
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    const int ret = RUN_ALL_TESTS();
+
+    CalaosTest::ExternProcSpawn::teardown();
+
+    fflush(nullptr);
+    _exit(ret);
+}

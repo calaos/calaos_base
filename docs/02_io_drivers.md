@@ -459,6 +459,22 @@ C'est pourtant la forme donnée par la description du paramètre publiée à cal
   (jamais sur `InputTime` / `InputTimer`, où `min` = minutes).
 - `MqttOutputLightDimmer` : `in_expr` / `out_expr`, expressions de conversion où `x` est la valeur
   brute (ex. `x / 2.54` pour ramener 0-254 en pourcentage).
+  Paramètres optionnels pour un appareil qui garde sa luminosité une fois éteint (zigbee2mqtt) :
+  `path_state` (chemin JSON du champ d'état), `on_value` / `off_value` (défauts `ON` / `OFF`),
+  `data_on` / `data_off` (payloads publiés sur `topic_pub` par allumer / éteindre, sans
+  substitution). État `off_value` : niveau 0, même si la luminosité est non nulle ; état
+  `on_value` : au moins 1 %. Sans `path_state`, seule la luminosité décide et `data_on` /
+  `data_off` ne servent qu'à la commande. Le niveau est comparé après `in_expr` et arrondi : un
+  message identique n'est pas ré-émis.
+
+  ```xml
+  <calaos:output type="MqttOutputLightDimmer" name="Salon" topic_pub="zigbee2mqtt/salon/set"
+    topic_sub="zigbee2mqtt/salon" path="brightness" path_state="state"
+    on_value="ON" off_value="OFF"
+    data="{&quot;brightness&quot;: &quot;__##VALUE##__&quot;}"
+    data_on="{&quot;state&quot;:&quot;ON&quot;}" data_off="{&quot;state&quot;:&quot;OFF&quot;}"
+    in_expr="x / 2.54" out_expr="x * 2.54"/>
+  ```
 - `MqttOutputLightRGB` : `data` (avec `__##VALUE_R##__`, `__##VALUE_G##__`, `__##VALUE_B##__`,
   `__##VALUE_HEX##__`, ou `__##VALUE_X##__` / `__##VALUE_Y##__` /
   `__##VALUE_BRIGHTNESS##__`), plus `path_x`, `path_y`, `path_brightness`.
