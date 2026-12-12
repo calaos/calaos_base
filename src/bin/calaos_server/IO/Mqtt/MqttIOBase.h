@@ -70,7 +70,12 @@ protected:
         subscribeStatusTopics();
     }
 
-    enum class DeviceState { Unknown, On, Off };
+    enum class DeviceState
+    {
+        Unknown,
+        On,
+        Off
+    };
 
     //On/off state of the last message, read with path_state/on_value/off_value
     DeviceState readDeviceState()
