@@ -243,19 +243,128 @@ TEST_F(MqttDimmerTest, OnStateGivesTheConvertedBrightness)
     says("d_on", "{\"brightness\":1,\"state\":\"ON\"}", o, "1");
 }
 
-TEST_F(MqttDimmerTest, AMessageWithoutBrightnessKeepsTheLevel)
+TEST_F(MqttDimmerTest, AnOnStateWithoutBrightnessRestoresTheLastLevel)
 {
     IOBase *o = make("d_nob", z2m("d_nob", true));
     ASSERT_NE(nullptr, o);
 
     says("d_nob", "{\"brightness\":127,\"state\":\"ON\"}", o, "50");
-    //nothing to read: the level must not fall to 0
-    brokerSays("t/d_nob", "{\"state\":\"ON\"}", []()
-               {
-        return true;
-    });
-    EXPECT_EQ("50", o->get_value_string());
-    says("d_nob", "{\"brightness\":254,\"state\":\"ON\"}", o, "100");
+    says("d_nob", "{\"brightness\":3,\"state\":\"OFF\"}", o, "0");
+    //an external switch-on published without brightness: lit again at the level before
+    says("d_nob", "{\"state\":\"ON\"}", o, "50");
+
+    o->set_value(false);
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"state\": \"OFF\"}", pub["payload"]);
+}
+
+TEST_F(MqttDimmerTest, AMessageWithoutStateNorBrightnessKeepsTheLevel)
+{
+    IOBase *o = make("d_none", z2m("d_none", true));
+    ASSERT_NE(nullptr, o);
+
+    says("d_none", "{\"brightness\":127,\"state\":\"ON\"}", o, "50");
+    //the witness message proves the one before has been processed
+    brokerSays("t/d_none", "{\"linkquality\":10}", []() { return true; });
+    says("d_none", "{\"brightness\":254,\"state\":\"ON\"}", o, "100");
+    EXPECT_EQ("100", o->get_value_string());
+}
+
+TEST_F(MqttDimmerTest, AnUnknownStateFallsBackOnTheBrightness)
+{
+    IOBase *o = make("d_unk", z2m("d_unk", true));
+    ASSERT_NE(nullptr, o);
+
+    says("d_unk", "{\"brightness\":127,\"state\":\"WHATEVER\"}", o, "50");
+}
+
+TEST_F(MqttDimmerTest, CustomOnAndOffValues)
+{
+    Params p = z2m("d_cust", true);
+    p.Add("on_value", "1");
+    p.Add("off_value", "0");
+    IOBase *o = make("d_cust", p);
+    ASSERT_NE(nullptr, o);
+
+    says("d_cust", "{\"brightness\":127,\"state\":1}", o, "50");
+    says("d_cust", "{\"brightness\":127,\"state\":0}", o, "0");
+}
+
+TEST_F(MqttDimmerTest, DefaultOnAndOffValues)
+{
+    Params p = z2m("d_def", true);
+    p.Delete("on_value");
+    p.Delete("off_value");
+    IOBase *o = make("d_def", p);
+    ASSERT_NE(nullptr, o);
+
+    says("d_def", "{\"brightness\":127,\"state\":\"ON\"}", o, "50");
+    says("d_def", "{\"brightness\":127,\"state\":\"OFF\"}", o, "0");
+}
+
+TEST_F(MqttDimmerTest, TheConvertedLevelIsClamped)
+{
+    IOBase *o = make("d_clamp", z2m("d_clamp", false));
+    ASSERT_NE(nullptr, o);
+
+    says("d_clamp", "{\"brightness\":500}", o, "100");
+    says("d_clamp", "{\"brightness\":-20}", o, "0");
+}
+
+TEST_F(MqttDimmerTest, ANonFiniteConversionReadsAsNothing)
+{
+    Params p = z2m("d_nan", false);
+    p.Add("in_expr", "x / 0 - x / 0");
+    IOBase *o = make("d_nan", p);
+    ASSERT_NE(nullptr, o);
+
+    says("d_nan", "{\"brightness\":127}", o, "0");
+}
+
+//set/true/false assign value before the device answers: the answer is still an event.
+TEST_F(MqttDimmerTest, ACommandEchoedByTheDeviceIsAnnounced)
+{
+    for (const bool withState: { true, false })
+    {
+        const std::string n = withState ? "d_echo_s" : "d_echo";
+        IOBase *o = make(n, z2m(n, withState));
+        ASSERT_NE(nullptr, o);
+
+        int changes = 0;
+        sigc::connection c = EventManager::Instance().newEvent.connect(
+            [&](const CalaosEvent &ev)
+            {
+            const Json j = ev.toJson();
+            if (ev.getType() == CalaosEvent::EventIOChanged && j.at("data").value("id", "") == n)
+                changes++;
+        });
+
+        //the value starts at 0 already: only the event proves the message was handled
+        brokerSays("t/" + n, "{\"brightness\":0}", [&]() { return changes >= 1; });
+        const int base = changes;
+
+        o->set_value(std::string("set 50"));
+        Params pub;
+        ASSERT_TRUE(nextPublish(pub));
+        brokerSays("t/" + n, "{\"brightness\":127,\"state\":\"ON\"}", [&]() { return changes >= base + 1; });
+        EXPECT_EQ("50", o->get_value_string());
+        EXPECT_EQ(base + 1, changes) << "set 50";
+
+        o->set_value(false);
+        ASSERT_TRUE(nextPublish(pub));
+        brokerSays("t/" + n, withState ? "{\"brightness\":3,\"state\":\"OFF\"}" : "{\"brightness\":0}", [&]() { return changes >= base + 2; });
+        EXPECT_EQ("0", o->get_value_string());
+        EXPECT_EQ(base + 2, changes) << "false";
+
+        o->set_value(true);
+        ASSERT_TRUE(nextPublish(pub));
+        brokerSays("t/" + n, "{\"brightness\":127,\"state\":\"ON\"}", [&]() { return changes >= base + 3; });
+        EXPECT_EQ("50", o->get_value_string());
+        EXPECT_EQ(base + 3, changes) << "true";
+
+        c.disconnect();
+    }
 }
 
 TEST_F(MqttDimmerTest, TrueAfterAnOffStateRepublishesDataOn)

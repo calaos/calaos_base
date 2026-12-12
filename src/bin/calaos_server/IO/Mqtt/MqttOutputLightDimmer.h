@@ -30,6 +30,9 @@ namespace Calaos
 class MqttOutputLightDimmer : public MqttIOBase<OutputLightDimmer>
 {
 protected:
+    // Last level read from the device, -1 before the first message
+    int reported = -1;
+
     void readValue();
     // Dimmer level 0-100 from the last message; ok=false when it carries nothing usable
     int readLevel(bool &ok);

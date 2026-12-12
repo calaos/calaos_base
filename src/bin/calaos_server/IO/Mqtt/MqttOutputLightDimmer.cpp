@@ -107,9 +107,18 @@ int MqttOutputLightDimmer::readLevel(bool &ok)
 
     const double raw = ctrl->getValueDouble(params, err);
     if (err)
-        return 0;
+    {
+        // ON without a brightness (an external switch-on): the light is lit, at its last level
+        if (!stateOn)
+            return 0;
+        ok = true;
+        return value > 0 ? value : std::max(1, old_value);
+    }
 
     const double pct = convertValue(params, "in", raw);
+    if (!std::isfinite(pct))
+        return 0;
+
     int level = (int)std::lround(std::clamp(pct, 0.0, 100.0));
 
     // A device reporting ON is lit, even if its brightness rounds to 0
@@ -125,9 +134,15 @@ void MqttOutputLightDimmer::readValue()
     bool ok;
     const int level = readLevel(ok);
 
-    if (!ok || level == value)
+    if (!ok)
         return;
 
+    // value is also set optimistically by our own commands, so the device's echo of the
+    // same level must still be announced once: compare with the last level it reported too.
+    if (level == reported && level == value)
+        return;
+
+    reported = level;
     value = level;
     if (level > 0 && get_params().Exists("path_state"))
         old_value = level;
