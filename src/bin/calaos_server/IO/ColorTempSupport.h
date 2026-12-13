@@ -47,17 +47,19 @@ public:
 
     //Empty when the light has no colour temperature, so callers can merge it
     //unconditionally and IOs without one keep their exact bytes.
+    //No named local on purpose: gcov charges its unwind cleanup to the closing
+    //brace, a line no test can reach.
     Json colorTempJson() const
     {
-        Json j = Json::object();
         if (!ctEnabled)
-            return j;
-        if (ctKnown)
-            j["color_temp"] = ctKelvin;
-        j["color_temp_min"] = ctMin;
-        j["color_temp_max"] = ctMax;
-        j["color_mode"] = ctMode ? "temp" : "color";
-        return j;
+            return Json::object();
+        const char *mode = ctMode ? "temp" : "color";
+        if (!ctKnown)
+            return { { "color_temp_min", ctMin }, { "color_temp_max", ctMax }, { "color_mode", mode } };
+        return { { "color_temp", ctKelvin },
+                 { "color_temp_min", ctMin },
+                 { "color_temp_max", ctMax },
+                 { "color_mode", mode } };
     }
 
     //Accepts a kelvin integer or a preset name
