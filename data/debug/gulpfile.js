@@ -8,9 +8,9 @@ var useref = require('gulp-useref');
 var gulpif = require('gulp-if');
 var browserSync = require('browser-sync').create();
 
-// Clean dist folder
+// Clean dist folder. dist/Makefile.am is hand-written and tracked: keep it.
 gulp.task('clean', function () {
-    return gulp.src('dist', { allowEmpty: true, read: false })
+    return gulp.src(['dist/**', '!dist', '!dist/Makefile.am'], { allowEmpty: true, read: false })
         .pipe(clean());
 });
 
