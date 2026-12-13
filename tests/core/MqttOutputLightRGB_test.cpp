@@ -46,6 +46,7 @@
 #include "MqttCtrl.h"
 #include "EventManager.h"
 #include "MqttWire.h"
+#include "OutputLightRGB.h"
 
 using namespace Calaos;
 using namespace CalaosTest;
@@ -438,6 +439,237 @@ TEST_F(MqttRGBTest, TheIODocListsTheNewParameters)
     const std::string doc = o->getDoc()->genDocJson().dump();
     for (const char *k: { "path_state", "on_value", "off_value", "data_on", "data_off" })
         EXPECT_NE(std::string::npos, doc.find(std::string("\"") + k + "\"")) << k;
+}
+
+namespace
+{
+
+Params z2mCt(const std::string &n, bool withState = true)
+{
+    Params p = z2m(n, withState);
+    p.Add("path_color_temp", "color_temp");
+    p.Add("data_color_temp", "{\"color_temp\":__##VALUE_COLOR_TEMP##__}");
+    return p;
+}
+
+OutputLightRGB *rgb(IOBase *o)
+{
+    return dynamic_cast<OutputLightRGB *>(o);
+}
+
+const char *const kCtMsg = "{\"state\":\"ON\",\"color_mode\":\"color_temp\",\"color_temp\":250,"
+                           "\"color\":{\"x\":0.38,\"y\":0.38},\"brightness\":254}";
+
+} //namespace
+
+TEST_F(MqttRGBTest, TheIODocListsTheColorTempParameters)
+{
+    IOBase *o = make("r_ctdoc", z2m("r_ctdoc", true));
+    ASSERT_NE(nullptr, o);
+
+    const std::string doc = o->getDoc()->genDocJson().dump();
+    for (const char *k: { "path_color_temp", "data_color_temp", "color_temp_unit", "color_temp_min",
+                          "color_temp_max", "path_color_mode" })
+        EXPECT_NE(std::string::npos, doc.find(std::string("\"") + k + "\"")) << k;
+}
+
+TEST_F(MqttRGBTest, NoColorTempWithoutItsPath)
+{
+    IOBase *o = make("r_noct", z2m("r_noct", true));
+    ASSERT_NE(nullptr, rgb(o));
+    EXPECT_FALSE(rgb(o)->hasColorTemp());
+}
+
+TEST_F(MqttRGBTest, TheRangeIsTheBrokerRangeInKelvin)
+{
+    IOBase *o = make("r_range", z2mCt("r_range"));
+    ASSERT_NE(nullptr, rgb(o));
+    ASSERT_TRUE(rgb(o)->hasColorTemp());
+    EXPECT_EQ(2000, rgb(o)->getColorTempMin());
+    EXPECT_EQ(6667, rgb(o)->getColorTempMax());
+
+    Params p = z2mCt("r_range2");
+    p.Add("color_temp_min", "250");
+    p.Add("color_temp_max", "370");
+    IOBase *o2 = make("r_range2", p);
+    EXPECT_EQ(2703, rgb(o2)->getColorTempMin());
+    EXPECT_EQ(4000, rgb(o2)->getColorTempMax());
+}
+
+TEST_F(MqttRGBTest, SetCtPublishesMiredAloneAfterTurningOn)
+{
+    IOBase *o = make("r_setct", z2mCt("r_setct"));
+    ASSERT_NE(nullptr, o);
+
+    //Off: set_ct must light the lamp first, and never send color with color_temp.
+    o->set_value(std::string("set_ct 2700"));
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("t/r_setct/set", pub["topic"]);
+    EXPECT_EQ("{\"state\": \"ON\"}", pub["payload"]);
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"color_temp\":370}", pub["payload"]);
+    EXPECT_FALSE(nextPublish(pub, 200)) << pub["payload"];
+}
+
+TEST_F(MqttRGBTest, SetCtIsClampedAndOnlyPublishedOnceOn)
+{
+    IOBase *o = make("r_clamp", z2mCt("r_clamp"));
+    ASSERT_NE(nullptr, o);
+    says("r_clamp", msg("ON", kRed), o, true);
+
+    o->set_value(std::string("set_ct 10000"));
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"color_temp\":150}", pub["payload"]);
+    EXPECT_FALSE(nextPublish(pub, 200)) << pub["payload"];
+
+    o->set_value(std::string("set_ct warm"));
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"color_temp\":370}", pub["payload"]);
+}
+
+TEST_F(MqttRGBTest, SetCtInKelvinUnitPublishesKelvin)
+{
+    Params p = z2mCt("r_kelvin");
+    p.Add("color_temp_unit", "kelvin");
+    p.Add("color_temp_min", "2200");
+    p.Add("color_temp_max", "6500");
+    IOBase *o = make("r_kelvin", p);
+    ASSERT_NE(nullptr, rgb(o));
+    EXPECT_EQ(2200, rgb(o)->getColorTempMin());
+    EXPECT_EQ(6500, rgb(o)->getColorTempMax());
+    says("r_kelvin", msg("ON", kRed), o, true);
+
+    o->set_value(std::string("set_ct 1000"));
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"color_temp\":2200}", pub["payload"]);
+
+    brokerSays("t/r_kelvin", "{\"state\":\"ON\",\"color_mode\":\"color_temp\",\"color_temp\":3000}",
+               [&]()
+               {
+        return rgb(o)->getColorTemp() == 3000;
+    });
+}
+
+TEST_F(MqttRGBTest, AColorTempMessageSwitchesToTempModeAndStaysOn)
+{
+    IOBase *o = make("r_ctmode", z2mCt("r_ctmode"));
+    ASSERT_NE(nullptr, rgb(o));
+    says("r_ctmode", msg("ON", kRed), o, true);
+    EXPECT_FALSE(rgb(o)->isColorTempMode());
+
+    brokerSays("t/r_ctmode", kCtMsg, [&]()
+               {
+        return rgb(o)->isColorTempMode();
+    });
+    EXPECT_EQ(4000, rgb(o)->getColorTemp());
+    EXPECT_TRUE(o->get_value_bool());
+    EXPECT_EQ(ColorValue::fromKelvin(4000).toString(), o->get_value_string());
+
+    //x/y in the message do not mean color mode: only color_mode does.
+    brokerSays("t/r_ctmode", "{\"state\":\"ON\",\"color_mode\":\"xy\",\"color\":{\"x\":0.7,\"y\":0.3},"
+                             "\"brightness\":254}",
+               [&]()
+               {
+        return !rgb(o)->isColorTempMode();
+    });
+    EXPECT_TRUE(o->get_value_bool());
+    EXPECT_NE(ColorValue::fromKelvin(4000).toString(), o->get_value_string());
+}
+
+TEST_F(MqttRGBTest, AColorTempChangeAloneIsAnnounced)
+{
+    IOBase *o = make("r_ctemit", z2mCt("r_ctemit"));
+    ASSERT_NE(nullptr, rgb(o));
+    says("r_ctemit", kCtMsg, o, true);
+
+    int changes = 0;
+    sigc::connection c = EventManager::Instance().newEvent.connect([&](const CalaosEvent &ev)
+                                                                   {
+        const Json j = ev.toJson();
+        if (ev.getType() == CalaosEvent::EventIOChanged && j.at("data").value("id", "") == "r_ctemit")
+            changes++;
+    });
+    brokerSays("t/r_ctemit", "{\"state\":\"ON\",\"color_mode\":\"color_temp\",\"color_temp\":370}",
+               [&]()
+               {
+        return rgb(o)->getColorTemp() == 2703;
+    });
+    c.disconnect();
+    EXPECT_GE(changes, 1);
+    EXPECT_TRUE(o->get_value_bool());
+}
+
+TEST_F(MqttRGBTest, SetColorGoesBackToColorMode)
+{
+    IOBase *o = make("r_back", z2mCt("r_back"));
+    ASSERT_NE(nullptr, rgb(o));
+    says("r_back", kCtMsg, o, true);
+    ASSERT_TRUE(rgb(o)->isColorTempMode());
+
+    o->set_value(std::string("set #FF0000"));
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ(std::string::npos, pub["payload"].find("color_temp")) << pub["payload"];
+    EXPECT_NE(std::string::npos, pub["payload"].find("color")) << pub["payload"];
+}
+
+TEST_F(MqttRGBTest, AColorTempChangeWhileOffIsAnnounced)
+{
+    IOBase *o = make("r_ctoff", z2mCt("r_ctoff"));
+    ASSERT_NE(nullptr, rgb(o));
+    says("r_ctoff", msg("OFF", kRed), o, false);
+
+    int changes = 0;
+    sigc::connection c = EventManager::Instance().newEvent.connect([&](const CalaosEvent &ev)
+                                                                   {
+        const Json j = ev.toJson();
+        if (ev.getType() == CalaosEvent::EventIOChanged && j.at("data").value("id", "") == "r_ctoff")
+            changes++;
+    });
+    brokerSays("t/r_ctoff", "{\"state\":\"OFF\",\"color_mode\":\"color_temp\",\"color_temp\":370}",
+               [&]()
+               {
+        return rgb(o)->getColorTemp() == 2703 && changes >= 1;
+    });
+    c.disconnect();
+    EXPECT_GE(changes, 1);
+    EXPECT_FALSE(o->get_value_bool());
+    EXPECT_TRUE(rgb(o)->isColorTempMode());
+}
+
+TEST_F(MqttRGBTest, ABadColorTempConfigOrPayloadIsTolerated)
+{
+    Params p = z2m("r_ctbad", true);
+    p.Add("path_color_temp", "color_temp");
+    p.Add("color_temp_min", "500");
+    p.Add("color_temp_max", "150");
+    IOBase *o = make("r_ctbad", p);
+    ASSERT_NE(nullptr, rgb(o));
+    EXPECT_EQ(2000, rgb(o)->getColorTempMin());
+    EXPECT_EQ(6667, rgb(o)->getColorTempMax());
+    says("r_ctbad", msg("ON", kRed), o, true);
+
+    //Without data_color_temp, set_ct has nothing to publish
+    o->set_value(std::string("set_ct 3000"));
+    Params pub;
+    EXPECT_FALSE(nextPublish(pub, 200)) << pub["payload"];
+
+    //A color change tells the message was read
+    const std::string red = o->get_value_string();
+    brokerSays("t/r_ctbad", "{\"state\":\"ON\",\"color_temp\":\"abc\"," + std::string(kGreen) + "}",
+               [&]()
+               {
+        return o->get_value_string() != red;
+    });
+    brokerSays("t/r_ctbad", "{\"state\":\"ON\",\"color_temp\":0," + std::string(kRed) + "}",
+               [&]()
+               {
+        return o->get_value_string() == red;
+    });
+    EXPECT_FALSE(rgb(o)->isColorTempKnown());
 }
 
 int main(int argc, char **argv)

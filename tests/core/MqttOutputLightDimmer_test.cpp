@@ -46,6 +46,7 @@
 #include "MqttCtrl.h"
 #include "EventManager.h"
 #include "MqttWire.h"
+#include "OutputLightDimmer.h"
 
 using namespace Calaos;
 using namespace CalaosTest;
@@ -117,7 +118,7 @@ Session &session()
 }
 
 //Next frame the server wrote that is a publish (the config frame is skipped).
-bool nextPublish(Params &out)
+bool nextPublish(Params &out, int timeoutMs = 5000)
 {
     Session &s = session();
     ExternProcMessage frame;
@@ -144,7 +145,7 @@ bool nextPublish(Params &out)
         }
         return false;
     },
-                                  5000);
+                                  timeoutMs);
 
     return got;
 }
@@ -508,6 +509,106 @@ TEST_F(MqttDimmerTest, TheIODocListsTheNewParameters)
     const std::string doc = o->getDoc()->genDocJson().dump();
     for (const char *k: { "path_state", "on_value", "off_value", "data_on", "data_off" })
         EXPECT_NE(std::string::npos, doc.find(std::string("\"") + k + "\"")) << k;
+}
+
+namespace
+{
+
+Params z2mCt(const std::string &n)
+{
+    Params p = z2m(n, true);
+    p.Add("path_color_temp", "color_temp");
+    p.Add("data_color_temp", "{\"color_temp\":__##VALUE_COLOR_TEMP##__}");
+    return p;
+}
+
+OutputLightDimmer *dimmer(IOBase *o)
+{
+    return dynamic_cast<OutputLightDimmer *>(o);
+}
+
+void drain()
+{
+    Params stale;
+    while (nextPublish(stale, 50))
+    {
+    }
+}
+
+} //namespace
+
+TEST_F(MqttDimmerTest, TheIODocListsTheColorTempParameters)
+{
+    IOBase *o = make("d_ctdoc", z2m("d_ctdoc", true));
+    ASSERT_NE(nullptr, dimmer(o));
+    EXPECT_FALSE(dimmer(o)->hasColorTemp());
+
+    const std::string doc = o->getDoc()->genDocJson().dump();
+    for (const char *k: { "path_color_temp", "data_color_temp", "color_temp_unit", "color_temp_min",
+                          "color_temp_max" })
+        EXPECT_NE(std::string::npos, doc.find(std::string("\"") + k + "\"")) << k;
+}
+
+TEST_F(MqttDimmerTest, SetCtPublishesTheClampedMiredAlone)
+{
+    IOBase *o = make("d_setct", z2mCt("d_setct"));
+    ASSERT_NE(nullptr, dimmer(o));
+    ASSERT_TRUE(dimmer(o)->hasColorTemp());
+    EXPECT_TRUE(dimmer(o)->isColorTempMode());
+    EXPECT_EQ(2000, dimmer(o)->getColorTempMin());
+    EXPECT_EQ(6667, dimmer(o)->getColorTempMax());
+    drain();
+
+    o->set_value(std::string("set_ct 2700"));
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("t/d_setct/set", pub["topic"]);
+    EXPECT_EQ("{\"color_temp\":370}", pub["payload"]);
+    EXPECT_FALSE(nextPublish(pub, 200)) << pub["payload"];
+
+    o->set_value(std::string("set_ct 1000"));
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"color_temp\":500}", pub["payload"]);
+
+    //Real state: the value only changes when the broker echoes it.
+    EXPECT_FALSE(dimmer(o)->isColorTempKnown());
+}
+
+TEST_F(MqttDimmerTest, AColorTempMessageIsReadAndAnnounced)
+{
+    IOBase *o = make("d_ctread", z2mCt("d_ctread"));
+    ASSERT_NE(nullptr, dimmer(o));
+    says("d_ctread", "{\"brightness\":127,\"state\":\"ON\",\"color_temp\":250}", o, "50");
+    EXPECT_EQ(4000, dimmer(o)->getColorTemp());
+
+    int changes = 0;
+    sigc::connection c = EventManager::Instance().newEvent.connect(
+        [&](const CalaosEvent &ev)
+        {
+        const Json j = ev.toJson();
+        if (ev.getType() == CalaosEvent::EventIOChanged && j.at("data").value("id", "") == "d_ctread")
+            changes++;
+    });
+    //Same brightness: only the temperature changed, and it must still be announced.
+    brokerSays("t/d_ctread", "{\"brightness\":127,\"state\":\"ON\",\"color_temp\":370}", [&]()
+               {
+        return dimmer(o)->getColorTemp() == 2703;
+    });
+    c.disconnect();
+    EXPECT_EQ(1, changes);
+    EXPECT_EQ("50", o->get_value_string());
+}
+
+TEST_F(MqttDimmerTest, AColorTempOnlyMessageIsRead)
+{
+    Params p = z2mCt("d_ctonly");
+    p.Add("color_temp_unit", "kelvin");
+    IOBase *o = make("d_ctonly", p);
+    ASSERT_NE(nullptr, dimmer(o));
+    brokerSays("t/d_ctonly", "{\"color_temp\":3000}", [&]()
+               {
+        return dimmer(o)->getColorTemp() == 3000;
+    });
 }
 
 int main(int argc, char **argv)

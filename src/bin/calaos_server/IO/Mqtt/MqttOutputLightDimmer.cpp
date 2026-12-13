@@ -54,6 +54,14 @@ MqttOutputLightDimmer::MqttOutputLightDimmer(Params &p):
                                   "Without it, a brightness of 0 is published."),
                     IODoc::TYPE_STRING, false);
 
+    MqttCtrl::colorTempDoc(ioDoc);
+    if (p.Exists("path_color_temp"))
+    {
+        int minK, maxK;
+        MqttCtrl::colorTempRange(p, minK, maxK);
+        enableColorTemp(minK, maxK, true);
+    }
+
     subscribeTopicSub([this]() { readValue(); });
 
     cInfoDom("output") << "MqttOutputLightDimmer::MqttOutputLightDimmer()";
@@ -120,16 +128,29 @@ int MqttOutputLightDimmer::readLevel(bool &ok)
 
 void MqttOutputLightDimmer::readValue()
 {
+    bool ctChanged = false;
+    if (hasColorTemp())
+    {
+        bool err;
+        int kelvin = ctrl->getValueColorTemp(get_params(), err);
+        if (!err)
+            ctChanged = updateColorTemp(kelvin);
+    }
+
     bool ok;
     const int level = readLevel(ok);
 
-    if (!ok)
-        return;
-
     // value is also set optimistically by our own commands, so the device's echo of the
     // same level must still be announced once: compare with the last level it reported too.
-    if (level == reported && level == value)
+    if (!ok || (level == reported && level == value))
+    {
+        if (ctChanged)
+        {
+            EmitSignalIO();
+            emitChange();
+        }
         return;
+    }
 
     reported = level;
     value = level;
@@ -138,6 +159,12 @@ void MqttOutputLightDimmer::readValue()
 
     EmitSignalIO();
     emitChange();
+}
+
+bool MqttOutputLightDimmer::set_ct_real(int kelvin)
+{
+    ctrl->setValueColorTemp(get_params(), kelvin);
+    return true;
 }
 
 bool MqttOutputLightDimmer::set_on_real()

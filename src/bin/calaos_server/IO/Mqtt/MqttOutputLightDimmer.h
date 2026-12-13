@@ -39,6 +39,7 @@ protected:
     virtual bool set_value_real(int val) override;
     virtual bool set_on_real() override;
     virtual bool set_off_real() override;
+    virtual bool set_ct_real(int kelvin) override;
 
 public:
     MqttOutputLightDimmer(Params &p);
