@@ -116,6 +116,6 @@ private:
     int ctMax = 0;
 };
 
-}
+} //namespace Calaos
 
 #endif

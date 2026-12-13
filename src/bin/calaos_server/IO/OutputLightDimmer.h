@@ -29,7 +29,7 @@
 namespace Calaos
 {
 
-class OutputLightDimmer : public IOBase, public ColorTempSupport
+class OutputLightDimmer: public IOBase, public ColorTempSupport
 {
 protected:
     int value;

@@ -1032,7 +1032,10 @@ ColorValue ColorValue::fromKelvin(int kelvin)
     else
         b = 138.5177312231 * std::log(t - 10) - 305.0447927307;
 
-    auto toByte = [](double v) { return static_cast<int>(std::lround(std::clamp(v, 0.0, 255.0))); };
+    auto toByte = [](double v)
+    {
+        return static_cast<int>(std::lround(std::clamp(v, 0.0, 255.0)));
+    };
     return ColorValue(toByte(r), toByte(g), toByte(b));
 }
 

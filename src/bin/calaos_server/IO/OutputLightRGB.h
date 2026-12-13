@@ -29,7 +29,7 @@
 namespace Calaos
 {
 
-class OutputLightRGB : public IOBase, public ColorTempSupport
+class OutputLightRGB: public IOBase, public ColorTempSupport
 {
 protected:
     bool state = false;
