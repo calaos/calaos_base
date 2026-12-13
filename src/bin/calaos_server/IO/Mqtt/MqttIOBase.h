@@ -31,7 +31,7 @@
 namespace Calaos
 {
 
-//T3.2c: shared constructor plumbing for the thin Mqtt IO subclasses.
+//Shared constructor plumbing for the thin Mqtt IO subclasses.
 //Every Mqtt IO documents itself the same way (friendly name, description,
 //MqttCtrl::commonDoc) and resolves its MqttCtrl from the brokers list.
 //
@@ -68,6 +68,42 @@ protected:
             onMessage();
         }));
         subscribeStatusTopics();
+    }
+
+    enum class DeviceState
+    {
+        Unknown,
+        On,
+        Off
+    };
+
+    //On/off state of the last message, read with path_state/on_value/off_value
+    DeviceState readDeviceState()
+    {
+        const Params &params = this->get_params();
+        if (!params.Exists("path_state"))
+            return DeviceState::Unknown;
+
+        bool err;
+        const string st = ctrl->getValue(params, err, "topic_sub", "path_state");
+        if (err)
+            return DeviceState::Unknown;
+
+        if (st == (params.Exists("off_value") ? params.get_param_const("off_value") : "OFF"))
+            return DeviceState::Off;
+        if (st == (params.Exists("on_value") ? params.get_param_const("on_value") : "ON"))
+            return DeviceState::On;
+        return DeviceState::Unknown;
+    }
+
+    //false when the param is absent, so the caller can fall back (the RGB sends
+    //a black color when data_off is not configured)
+    bool publishDataParam(const char *param)
+    {
+        if (!this->get_params().Exists(param))
+            return false;
+        ctrl->publishTopic(this->get_param("topic_pub"), this->get_param(param));
+        return true;
     }
 
     void subscribeStatusTopics()

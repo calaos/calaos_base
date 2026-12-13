@@ -48,13 +48,9 @@ protected:
 public:
     MqttOutputLightRGB(Params &p);
 
-    //T3.2c: pure decision logic for the color+state broker feedback,
-    //header-inline so it is unit testable without linking MqttCtrl.
-    //The MQTT payload carries no separate on/off state (only
-    //path_x/path_y/path_brightness), and setColorReal() publishes black
-    //for OFF; so black feedback means OFF, and it must NOT clobber the
-    //last known color (set_value("on") re-sends the stored color: a
-    //black stored color would keep the light off forever).
+    //Without path_state the payload has no on/off: black feedback means OFF (setColorReal()
+    //publishes black for OFF) and must not clobber the last color, or set_value("on")
+    //would re-send black and keep the light off.
     //Returns {color to store, on/off state}.
     static std::pair<ColorValue, bool> stateFromColor(const ColorValue &incoming,
                                                       const ColorValue &current)
@@ -65,12 +61,13 @@ public:
     }
 
     //With a reported on/off state the color no longer tells on from off: a black
-    //color on an ON device keeps the last color rather than going black.
+    //color on an ON device keeps the last color rather than going black. With no color
+    //ever received, white: ON must not publish or show black.
     static std::pair<ColorValue, bool> stateFromState(const ColorValue &incoming,
                                                       const ColorValue &current)
     {
         if (incoming == ColorValue(0, 0, 0))
-            return { current, true };
+            return { current == ColorValue(0, 0, 0) ? ColorValue(255, 255, 255) : current, true };
         return { incoming, true };
     }
 };

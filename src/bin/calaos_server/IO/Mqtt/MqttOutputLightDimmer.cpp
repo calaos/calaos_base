@@ -87,23 +87,14 @@ int MqttOutputLightDimmer::readLevel(bool &ok)
     const Params &params = get_params();
     bool err;
 
-    auto paramOr = [&](const string &k, const string &def)
+    const DeviceState st = readDeviceState();
+    if (st == DeviceState::Off)
     {
-        return params.Exists(k) ? params.get_param_const(k) : def;
-    };
-
-    bool stateOn = false;
-    if (params.Exists("path_state"))
-    {
-        const string state = ctrl->getValue(params, err, "topic_sub", "path_state");
-        if (!err && state == paramOr("off_value", "OFF"))
-        {
-            // The brightness a device keeps while off must not make it look lit
-            ok = true;
-            return 0;
-        }
-        stateOn = !err && state == paramOr("on_value", "ON");
+        // The brightness a device keeps while off must not make it look lit
+        ok = true;
+        return 0;
     }
+    const bool stateOn = st == DeviceState::On;
 
     const double raw = ctrl->getValueDouble(params, err);
     // ON without a brightness (an external switch-on): the light is lit, at its last level
@@ -156,8 +147,7 @@ bool MqttOutputLightDimmer::set_on_real()
 
     // The device restores its own last brightness on a bare ON
     value = old_value;
-    ctrl->publishTopic(get_param("topic_pub"), get_param("data_on"));
-    return true;
+    return publishDataParam("data_on");
 }
 
 bool MqttOutputLightDimmer::set_off_real()
@@ -167,8 +157,7 @@ bool MqttOutputLightDimmer::set_off_real()
 
     old_value = value;
     value = 0;
-    ctrl->publishTopic(get_param("topic_pub"), get_param("data_off"));
-    return true;
+    return publishDataParam("data_off");
 }
 
 bool MqttOutputLightDimmer::set_value_real(int val)
