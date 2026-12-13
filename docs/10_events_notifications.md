@@ -173,15 +173,15 @@ un avertissement ([EventManager.cpp:38-42](../src/bin/calaos_server/EventManager
 | 1 | `EventIOAdded` | `io_added` | `id`, `room_name`, `room_type` | ✅ [ListeRoom.cpp:564](../src/bin/calaos_server/ListeRoom.cpp) |
 | 2 | `EventIODeleted` | `io_deleted` | `id`, `room_name`, `room_type` | ✅ [Room.cpp:88](../src/bin/calaos_server/Room.cpp) |
 | 3 | `EventIOChanged` | `io_changed` | `id` + `state`, ou `id` + la propriété modifiée | ✅ ~40 sites (tous les IO, `set_param`) |
-| 4 | `EventIOPropertyDelete` | `io_prop_deleted` | `id`, `param` | ✅ [JsonApi.cpp:730](../src/bin/calaos_server/JsonApi.cpp) |
+| 4 | `EventIOPropertyDelete` | `io_prop_deleted` | `id`, `param` | ✅ [JsonApi.cpp:731](../src/bin/calaos_server/JsonApi.cpp) |
 | 5 | `EventRoomAdded` | `room_added` | — | ❌ **MORT** |
 | 6 | `EventRoomDeleted` | `room_deleted` | — | ❌ **MORT** |
-| 7 | `EventRoomChanged` | `room_changed` | variable, voir ci-dessous | ✅ [Room.cpp:125,130,140,150](../src/bin/calaos_server/Room.cpp), [JsonApi.cpp:2272](../src/bin/calaos_server/JsonApi.cpp) |
+| 7 | `EventRoomChanged` | `room_changed` | variable, voir ci-dessous | ✅ [Room.cpp:125,130,140,150](../src/bin/calaos_server/Room.cpp), [JsonApi.cpp:2286](../src/bin/calaos_server/JsonApi.cpp) |
 | 8 | `EventRoomPropertyDelete` | `room_prop_deleted` | — | ❌ **MORT** |
-| 9 | `EventTimeRangeChanged` | `timerange_changed` | `id` | ✅ [JsonApi.cpp:2024](../src/bin/calaos_server/JsonApi.cpp) |
-| 10 | `EventScenarioAdded` | `scenario_added` | `id` | ✅ [JsonApi.cpp:2079](../src/bin/calaos_server/JsonApi.cpp) |
-| 11 | `EventScenarioDeleted` | `scenario_deleted` | `id` | ✅ [JsonApi.cpp:2068](../src/bin/calaos_server/JsonApi.cpp) |
-| 12 | `EventScenarioChanged` | `scenario_changed` | `id` (dont, depuis T3.18, la réactivation manuelle `autoscenario reenable`) | ✅ [JsonApi.cpp:1871,2140,2163,2186](../src/bin/calaos_server/JsonApi.cpp), [Scenario/AutoScenario.cpp:302](../src/bin/calaos_server/Scenario/AutoScenario.cpp) |
+| 9 | `EventTimeRangeChanged` | `timerange_changed` | `id` | ✅ [JsonApi.cpp:2038](../src/bin/calaos_server/JsonApi.cpp) |
+| 10 | `EventScenarioAdded` | `scenario_added` | `id` | ✅ [JsonApi.cpp:2093](../src/bin/calaos_server/JsonApi.cpp) |
+| 11 | `EventScenarioDeleted` | `scenario_deleted` | `id` | ✅ [JsonApi.cpp:2082](../src/bin/calaos_server/JsonApi.cpp) |
+| 12 | `EventScenarioChanged` | `scenario_changed` | `id` (dont, depuis T3.18, la réactivation manuelle `autoscenario reenable`) | ✅ [JsonApi.cpp:1885,2140,2163,2186](../src/bin/calaos_server/JsonApi.cpp), [Scenario/AutoScenario.cpp:302](../src/bin/calaos_server/Scenario/AutoScenario.cpp) |
 | 13 | `EventAudioSongChanged` | `audio_song_changed` | `player_id` | ✅ [Squeezebox.cpp:267](../src/bin/calaos_server/Audio/Squeezebox.cpp), [RoonPlayer.cpp:276](../src/bin/calaos_server/Audio/RoonPlayer.cpp) |
 | 14 | `EventAudioPlaylistAdd` | `playlist_tracks_added` | `player_id` | ✅ [Squeezebox.cpp:302](../src/bin/calaos_server/Audio/Squeezebox.cpp) |
 | 15 | `EventAudioPlaylistDelete` | `playlist_tracks_deleted` | `player_id`, `position` | ✅ [Squeezebox.cpp:285](../src/bin/calaos_server/Audio/Squeezebox.cpp) |
@@ -192,7 +192,7 @@ un avertissement ([EventManager.cpp:38-42](../src/bin/calaos_server/EventManager
 | 20 | `EventAudioVolumeChanged` | `audio_volume_changed` | `player_id`, `volume` | ✅ [Squeezebox.cpp:348](../src/bin/calaos_server/Audio/Squeezebox.cpp), [RoonPlayer.cpp:310](../src/bin/calaos_server/Audio/RoonPlayer.cpp) |
 | 21 | `EventTouchScreenCamera` | `touchscreen_camera_request` | `id` (la caméra) | ✅ [ActionTouchscreen.cpp:49](../src/bin/calaos_server/Rules/ActionTouchscreen.cpp) |
 | 22 | `EventPushNotification` | `push_notif` | — | ❌ **MORT** comme événement (mais utilisé en base, voir ci-dessous) |
-| 23 | `EventIOStatusChanged` | `io_status_changed` | `id` + les champs de `getStatusInfo()` | ✅ [MqttCtrl.cpp:703…789](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp) (10 sites) |
+| 23 | `EventIOStatusChanged` | `io_status_changed` | `id` + les champs de `getStatusInfo()` | ✅ [MqttCtrl.cpp:819…789](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp) (10 sites) |
 
 **23 types déclarés, 18 réellement émis, 5 inatteignables.**
 
@@ -257,7 +257,7 @@ chaque site d'émission a le sien :
 | Renommage ([Room.cpp:134](../src/bin/calaos_server/Room.cpp)) | `old_room_name`, `new_room_name`, `room_type` |
 | Changement de type ([Room.cpp:144](../src/bin/calaos_server/Room.cpp)) | `old_room_type`, `new_room_type`, `room_name` |
 | Changement de `hits` ([Room.cpp:154](../src/bin/calaos_server/Room.cpp)) | `old_room_hits`, `new_room_hits`, `room_name`, `room_type` |
-| IO déplacé vers une pièce ([JsonApi.cpp:2272](../src/bin/calaos_server/JsonApi.cpp)) | `io_id_added`, `room_name`, `room_type` |
+| IO déplacé vers une pièce ([JsonApi.cpp:2286](../src/bin/calaos_server/JsonApi.cpp)) | `io_id_added`, `room_name`, `room_type` |
 
 Noter l'asymétrie de nommage entre `input_id_deleted` et `io_id_added` : ce sont
 bien deux clés distinctes, pas une faute de frappe de ce document.

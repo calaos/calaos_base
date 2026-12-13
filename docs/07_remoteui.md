@@ -319,7 +319,7 @@ Les messages sont typés par une clé **`msg`** au premier niveau, avec la charg
 ```
 
 ⚠️ Ce n'est **pas** une clé `type` : le dispatch entrant lit `message["msg"]`
-(dérivé, `src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:132-134`).
+(dérivé, `src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:133-135`).
 
 ### Messages entrants (appareil → serveur) — trois, et trois seulement
 
@@ -372,8 +372,8 @@ attrapée et ignorée avec un avertissement, sans réponse d'erreur
 
 | `msg` | Contenu | Site |
 |---|---|---|
-| `remote_ui_config` | Réponse à `remote_ui_get_config` (`getRemoteUIConfigMessage()`) | `RemoteUIWebSocketHandler.cpp:183-184` |
-| `remote_ui_io_states` | États initiaux des IOs référencés par les pages | `RemoteUIWebSocketHandler.cpp:257` |
+| `remote_ui_config` | Réponse à `remote_ui_get_config` (`getRemoteUIConfigMessage()`) | `RemoteUIWebSocketHandler.cpp:184-185` |
+| `remote_ui_io_states` | États initiaux des IOs référencés par les pages | `RemoteUIWebSocketHandler.cpp:258` |
 | `remote_ui_io_color_temp` | Juste après `remote_ui_io_states`, seulement si une lumière référencée a une température de couleur : `{ "<id>": { "color_temp", "color_temp_min", "color_temp_max", "color_mode" } }`, entiers en kelvins | `RemoteUIWebSocketHandler.cpp:450` |
 | `remote_ui_config_update` | Configuration complète poussée (voir ci-dessous) | `RemoteUIWebSocketHandler.cpp:435` |
 | `remote_ui_fw_update_available` | Firmware disponible | `OtaFirmwareManager.cpp:339` |
@@ -412,7 +412,7 @@ chaînes POSIX (`setenv("TZ")` côté écran). À l'envoi, le serveur calcule la
    Une chaîne POSIX valide et une valeur vide passent telles quelles.
 
 Les noms de params sont ceux de l'API 5454, déclarés une seule fois par
-`JsonApi::ioProjectionParams()` (`JsonApi.cpp:736`) : `id`, `name`, `type`, `hits`, `var_type`,
+`JsonApi::ioProjectionParams()` (`JsonApi.cpp:737`) : `id`, `name`, `type`, `hits`, `var_type`,
 `visible`, `chauffage_id`, `rw`, `unit`, `gui_type`, `state`, `autoscenario_uid`, `step`, `io_type`,
 `io_style`, `value_warning`. ⚠️ **La politique de valeur, elle, n'est pas la même que sur 5454** —
 trois différences, et l'appareil ne négocie aucune version de protocole, donc aucune ne peut être
@@ -465,7 +465,7 @@ lorsque le param est réglé et lisible (`RemoteUI::putBrightnessIfSet()`), et l
 sur sa propre valeur (dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:611-618`). Le `try` de `processApi()` est coupé en
 deux : le parse garde son nom, le service du message est nommé
 `unhandled failure while serving <msg>` (dérivé,
-`src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:132-196`).
+`src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:133-197`).
 
 ✅ **Corrigé par [T3.70](refactoring/T3.70.md)** : `LoadFromXml()` convertissait les attributs
 `x`/`y` d'un `<calaos:widget>` par un `std::stoi` nu, et **aucun maillon du chemin de chargement
@@ -750,10 +750,10 @@ Le document de spécification en arbre
 diverge du code sur trois points, vérifiés au source :
 
 1. **`device_info` en XML** : la spec décrit des enfants
-   `<calaos:param name=… value=…/>` (`remote-ui.md:537-543`) ; le code écrit et lit des
+   `<calaos:param name=… value=…/>` (`remote-ui.md:558-564`) ; le code écrit et lit des
    **attributs** (`IO/RemoteUI/RemoteUI.cpp:160-161`, `:264-265`).
 2. **Emplacement des appareils** : la spec les place dans une section `<calaos:remote_uis>` sous
-   `<calaos:home>` (`remote-ui.md:527-529`) ; le chargeur lit `<calaos:remote_ui>` comme enfant d'une
+   `<calaos:home>` (`remote-ui.md:548-550`) ; le chargeur lit `<calaos:remote_ui>` comme enfant d'une
    **pièce** (`Room.cpp:175`).
 3. **Clé du code de provisioning** : `provisioning_code` dans la spec (`remote-ui.md:43-46`), `code`
    dans le code (`RemoteUIProvisioningHandler.cpp:117`, `:258`).

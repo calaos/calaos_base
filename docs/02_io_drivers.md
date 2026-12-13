@@ -211,7 +211,7 @@ qui sert à choisir la représentation côté client.
 (dérivé, déclarations `class X : public IOBase` de `IO/*.h`, `IPCam/IPCam.h:33`,
 `Audio/AudioPlayer.h:32` ; `set_value_real()` est le point d'extension pur virtuel des familles
 sortie — [IO/OutputLight.h:63](../src/bin/calaos_server/IO/OutputLight.h),
-[IO/OutputLightDimmer.h:71](../src/bin/calaos_server/IO/OutputLightDimmer.h),
+[IO/OutputLightDimmer.h:72](../src/bin/calaos_server/IO/OutputLightDimmer.h),
 [IO/OutputAnalog.h:45](../src/bin/calaos_server/IO/OutputAnalog.h),
 [IO/OutputString.h:39](../src/bin/calaos_server/IO/OutputString.h).)
 
@@ -402,7 +402,7 @@ même règle s'applique aux variantes `_red` / `_green` / `_blue`. L'écriture, 
 **Dossier :** [src/bin/calaos_server/IO/Mqtt/](../src/bin/calaos_server/IO/Mqtt/)
 
 Sous-processus `calaos_mqtt`
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:28-29](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp), source
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:30-31](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp), source
 `MqttExternProc_main.cpp`), piloté depuis le serveur par `MqttCtrl`.
 
 ### Types XML
@@ -423,14 +423,14 @@ Sous-processus `calaos_mqtt`
 | **`topic_pub`** | oui | Topic de **publication** |
 | `path` | oui | Emplacement de la valeur dans le payload |
 
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:482-492](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp).)
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:598-608](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp).)
 
 ⚠️ Les clés sont **`topic_sub`** et **`topic_pub`**. Il n'existe ni `topic` ni `topic_set`.
 
 ⚠️ **`path` n'est pas du JSONPath**, et sa syntaxe d'index de tableau n'est pas celle que
 l'on croit. Le chemin est **découpé sur `/` seul**, et un jeton n'est traité comme un index que
 s'il **commence par `[`** ; tout autre jeton est cherché comme **clé d'objet**
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:207-250](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:209-252](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
 
 | payload | `path` correct |
 |---|---|
@@ -441,9 +441,9 @@ s'il **commence par `[`** ; tout autre jeton est cherché comme **clé d'objet**
 ⚠️ **`weather[0]/description` ne fonctionne pas** : le jeton `weather[0]` ne commence pas par
 `[`, il est donc cherché tel quel comme clé d'objet, `parent.at("weather[0]")` échoue, la valeur
 rendue est **vide** et un avertissement `Error in path …, subpath not found` est journalisé
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:159,177-186](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)).
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:161,177-186](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)).
 C'est pourtant la forme donnée par la description du paramètre publiée à calaos_installer
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:413](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) — voir
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:415](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) — voir
 `docs/refactoring/FINDINGS.md`. L'index doit être **son propre segment**.
 
 ### Paramètres spécifiques
@@ -549,7 +549,7 @@ octet invalide remplacé par `?`, avec un avertissement
 `IOBase::status_info` (dérivé, [IO/Mqtt/MqttCtrl.h:68-71](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.h),
 [IOBase.h:65,200-205](../src/bin/calaos_server/IOBase.h)). Les clés vont **par paires
 `<sujet>_topic` / `<sujet>_path`**, avec parfois un `<sujet>_expr` de conversion
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:494-517](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:610-633](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
 
 | sujet | clés |
 |---|---|

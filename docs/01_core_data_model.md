@@ -113,7 +113,7 @@ typedef enum { TBOOL, TINT, TSTRING, TUNKNOWN } DATA_TYPE;
 
 > ⚠️ Il n'existe **pas** de `TDOUBLE`. Le nom numérique est `TINT`, et c'est lui qu'il faut
 > tester (`io->get_type() == TINT`, dérivé,
-> [JsonApi.cpp:275, 279](../src/bin/calaos_server/JsonApi.cpp)).
+> [JsonApi.cpp:276, 279](../src/bin/calaos_server/JsonApi.cpp)).
 
 ### Paramètres standard (dans `Params`)
 
@@ -138,7 +138,7 @@ tel quel dans `Params` par `IOFactory::readParams()`
 > ⚠️ **`var_type` n'est pas un paramètre.** C'est un champ **calculé** de l'API JSON, dérivé
 > de `get_type()` au moment de la sérialisation : `TINT` → `"float"`, `TBOOL` → `"bool"`,
 > `TSTRING` → `"string"` (dérivé,
-> [JsonApi.cpp:319-324](../src/bin/calaos_server/JsonApi.cpp)). Le chercher dans `Params`
+> [JsonApi.cpp:320-325](../src/bin/calaos_server/JsonApi.cpp)). Le chercher dans `Params`
 > ne donne rien. Visible sur le fil (capturé,
 > `tests/core/golden/e40b_ws_get_io.json`, extrait) :
 > ```json

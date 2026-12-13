@@ -436,7 +436,7 @@ scénario sain produise **exactement l'`io.xml` qu'il a toujours produit**
 Ce drapeau n'est **pas** `disabled`. `disabled` est un choix utilisateur qui signifie « ne pas
 jouer ce scénario sur son horaire », il est exposé sous le nom **`enabled`** (sa négation) dans le
 payload et **réécrit par chaque `autoscenario modify`** (dérivé, `AutoScenario.h:93-94`,
-`AutoScenario.cpp:186-196`, `IO/Scenario.cpp:291`, `JsonApi.cpp:2705-2706`). Le réutiliser aurait laissé
+`AutoScenario.cpp:186-196`, `IO/Scenario.cpp:291`, `JsonApi.cpp:2719-2720`). Le réutiliser aurait laissé
 le premier `modify` de n'importe quel client relancer un scénario cassé.
 
 ### La réactivation manuelle : `autoscenario reenable`
@@ -450,7 +450,7 @@ Disponible sur les **deux transports** (dérivé, `JsonApiHandlerWS.cpp:767-768`
 (⚠️ en HTTP, `type` et `id` sont **à la racine** du document, pas sous `data` — voir
 « Pièges pour les clients » plus bas.)
 
-Trois issues (dérivé, `JsonApi.cpp:2855-2882`, `AutoScenario.cpp:293-327`) :
+Trois issues (dérivé, `JsonApi.cpp:2869-2896`, `AutoScenario.cpp:293-327`) :
 
 | Situation | Réponse |
 |---|---|
@@ -475,7 +475,7 @@ nom** quand il bascule, pour qu'on puisse le suivre d'un ticket à l'autre. Chac
 `✅ FLIPPED` juste au-dessus de son corps. **Ne pas déduire un comportement du nom d'un cas.**
 
 En cas de succès, le drapeau est levé, un `EventScenarioChanged` est émis, et **seul `io.xml`** est
-réécrit — aucune règle n'a été touchée (dérivé, `AutoScenario.cpp:318-325`, `JsonApi.cpp:2878-2880`).
+réécrit — aucune règle n'a été touchée (dérivé, `AutoScenario.cpp:318-325`, `JsonApi.cpp:2892-2894`).
 
 ### La règle d'étape n'est plus détruite
 
@@ -495,7 +495,7 @@ et `autoscenario list`, sur les deux transports.
 `modify`, et aucune clé lue n'est absente de `get`. Les clés **dérivées** (`category`, `broken`,
 `disabled_missing_io`, `missing_ios`, `schedule`, et `resolved` sur chaque action) sont **acceptées
 et ignorées** à l'écriture, ce qui est précisément ce qui garde l'aller-retour identitaire
-(dérivé, `IO/Scenario.cpp:280-284`, `JsonApi.cpp:221-322`).
+(dérivé, `IO/Scenario.cpp:280-284`, `JsonApi.cpp:222-323`).
 
 Payload complet d'un scénario sain
 (capturé, `tests/core/golden/e40c_ws_autoscenario_get.json`, **intégral**) :
@@ -671,31 +671,31 @@ l'avertissement plus haut : **les deux moitiés sont des identités**, la saine 
 
 ⚠️ **La seule brèche connue** : un IO scénario qui n'appartient à **aucune** pièce est émis avec
 `room_name` et `room_type` vides, et ce document-là, renvoyé tel quel, est **refusé** — la pièce est
-obligatoire et vérifiée (dérivé, `JsonApi.cpp:234-241`). L'aller-retour est une identité pour tout
+obligatoire et vérifiée (dérivé, `JsonApi.cpp:235-242`). L'aller-retour est une identité pour tout
 scénario rangé dans une pièce, c'est-à-dire tous ceux que l'API sait créer.
 
 ### ⭐ Valider, puis muter
 
 `create` et `modify` refusent le document **avant de toucher quoi que ce soit**
-(dérivé, `JsonApi.cpp:221-322`, et la bannière de `JsonApi.cpp:2659-2662`). Le refus dit ce qui
+(dérivé, `JsonApi.cpp:222-323`, et la bannière de `JsonApi.cpp:2673-2676`). Le refus dit ce qui
 cloche, sous la forme `invalid payload: …` :
 
 | Refus | Site |
 |---|---|
-| le document n'est pas un objet | `JsonApi.cpp:223-227` |
-| pièce inconnue ou absente | `JsonApi.cpp:234-241` |
-| `steps` n'est pas un tableau | `JsonApi.cpp:289-293` |
-| une étape n'est pas un objet | `JsonApi.cpp:258-262` |
-| `step_id` invalide | `JsonApi.cpp:271-275` |
-| `step_id` en double | `JsonApi.cpp:283-287` |
-| `pause` qui n'est pas un nombre fini | `JsonApi.cpp:289-293`, `parseScenarioPause()` en `:163-177` |
-| `actions` qui n'est pas un tableau, ou une action qui n'est pas un objet | `JsonApi.cpp:184-197` |
-| une action qui ne nomme pas d'`io` | `JsonApi.cpp:200-205` |
-| `final_step` qui n'est pas un objet | `JsonApi.cpp:308-312` |
+| le document n'est pas un objet | `JsonApi.cpp:224-228` |
+| pièce inconnue ou absente | `JsonApi.cpp:235-242` |
+| `steps` n'est pas un tableau | `JsonApi.cpp:290-294` |
+| une étape n'est pas un objet | `JsonApi.cpp:259-263` |
+| `step_id` invalide | `JsonApi.cpp:272-276` |
+| `step_id` en double | `JsonApi.cpp:284-288` |
+| `pause` qui n'est pas un nombre fini | `JsonApi.cpp:290-294`, `parseScenarioPause()` en `:164-178` |
+| `actions` qui n'est pas un tableau, ou une action qui n'est pas un objet | `JsonApi.cpp:185-198` |
+| une action qui ne nomme pas d'`io` | `JsonApi.cpp:201-206` |
+| `final_step` qui n'est pas un objet | `JsonApi.cpp:309-313` |
 
 ⛔ **Un id qui ne résout pas n'est PAS un motif de refus.** Refuser rendrait un scénario cassé
 impossible à renommer, et jeter l'action effacerait la seule trace de ce qui manque
-(dérivé, `JsonApi.cpp:207-212`).
+(dérivé, `JsonApi.cpp:208-213`).
 
 ---
 
@@ -774,7 +774,7 @@ dans cette fenêtre écrirait dans un `Scenario` détruit (dérivé, `IO/Scenari
 parfaitement déclenchable : aucun `AutoScenario` n'est construit, les deux portes ne sont donc pas
 évaluées, et `set_value(true)` va droit à `EmitSignalIO()`
 (dérivé, `IO/Scenario.cpp:60-61`, `:210`, `:224-225`). Il est en revanche **invisible** de
-`autoscenario list` et `autoscenario get` (dérivé, `JsonApi.cpp:2385`, `:2403-2408`).
+`autoscenario list` et `autoscenario get` (dérivé, `JsonApi.cpp:2399`, `:2417-2422`).
 
 ---
 
@@ -928,13 +928,13 @@ premières des quatre plages du golden) :
 
 ⚠️ **`day` est numéroté de 1 à 7, lundi = 1, dimanche = 7** — et **pas** comme l'enum C++
 `TimeRange` (où `SUNDAY = 0`, `MONDAY = 1`, `SATURDAY = 6`, `TimeRange.h:58`). Le producteur émet
-`day + 1` sur un index 0 = lundi (dérivé, `JsonApi.cpp:2415-2426`, `TimeRange.cpp:432-436`) ; le
-consommateur relit `"1"` → lundi … `"7"` → dimanche (dérivé, `JsonApi.cpp:2492-2498`). **Toute
+`day + 1` sur un index 0 = lundi (dérivé, `JsonApi.cpp:2429-2440`, `TimeRange.cpp:432-436`) ; le
+consommateur relit `"1"` → lundi … `"7"` → dimanche (dérivé, `JsonApi.cpp:2506-2512`). **Toute
 table écrite depuis les noms de l'enum C++ sera fausse.**
 
 ⚠️ **L'ordre du tableau `ranges` est sémantique** : il est aplati sur les sept jours dans l'ordre
 lundi → dimanche, et la **position** d'une entrée porte donc son jour au même titre que sa clé
-`day` (dérivé, `JsonApi.cpp:2383-2390`, `:2415-2427`).
+`day` (dérivé, `JsonApi.cpp:2397-2404`, `:2429-2441`).
 
 En HTTP, le même objet sans enveloppe
 (capturé, `tests/core/golden/e40c_http_get_timerange.json`).
@@ -970,7 +970,7 @@ Un changement émet l'événement `timerange_changed`
 
 ⚠️ Modifier la plage horaire d'un scénario émet **deux** événements : `timerange_changed` sur l'IO,
 puis `scenario_changed` sur le scénario qui le porte — retrouvé par **lookup** dans le cache, jamais
-par un back-pointer (dérivé, `JsonApi.cpp:2847-2855`, `autoScenarioOfTimeRange()` en `:329`).
+par un back-pointer (dérivé, `JsonApi.cpp:2861-2869`, `autoScenarioOfTimeRange()` en `:330`).
 
 ---
 
@@ -1109,11 +1109,11 @@ dans ses params, par les deux index non-possédants de `ListeRule` — `getRuleA
 1. ⛔ **`disabled` n'est plus lu, et son absence n'est pas neutre.** Un client qui envoie encore
    `{"disabled": "false"}` en croyant activer son scénario ne reçoit **aucune erreur** : la clé est
    ignorée, `enabled` est absent, et **`enabled` vaut `false` par défaut**. Le scénario est donc
-   créé — ou laissé — **désactivé**, en silence (dérivé, `JsonApi.cpp:156-159`, `:232`). C'est le
+   créé — ou laissé — **désactivé**, en silence (dérivé, `JsonApi.cpp:157-160`, `:233`). C'est le
    seul endroit où l'ancien nom échoue sans le dire.
 2. ⛔ **La pièce est obligatoire et vérifiée**, sur `create` comme sur `modify` : un `room_name` /
    `room_type` qui ne désigne aucune pièce fait répondre
-   `invalid payload: no room "…" of type "…"` (dérivé, `JsonApi.cpp:234-241`). Un `modify` partiel
+   `invalid payload: no room "…" of type "…"` (dérivé, `JsonApi.cpp:235-242`). Un `modify` partiel
    — renommer seulement — qui passait autrefois échoue désormais s'il ne nomme pas correctement la
    pièce. Corollaire : un scénario qui n'appartient à **aucune** pièce est émis avec les deux clés
    vides et son propre payload est alors **refusé** au renvoi.
@@ -1128,7 +1128,7 @@ dans ses params, par les deux index non-possédants de `ListeRule` — `getRuleA
    action dont l'IO manque ; seul `missing_ios` dit ce qui manque.
 6. **`step_id` est opaque.** Il est stable et jamais réutilisé, mais rien de sa forme n'est un
    contrat. Un `step_id` renvoyé par le client est accepté s'il respecte `[A-Za-z0-9_]`, refusé s'il
-   est en double, et **alloué par le serveur** s'il est absent (dérivé, `JsonApi.cpp:265-287`).
+   est en double, et **alloué par le serveur** s'il est absent (dérivé, `JsonApi.cpp:266-288`).
 7. **Poser `disabled_missing_io` à la main sur un scénario sain n'a pas d'effet immédiat.** Le
    booléen en mémoire n'est pas touché : le scénario **continue de tourner** jusqu'au prochain
    redémarrage, où il se retrouve désactivé (dérivé, `AutoScenario.cpp:67` — le param n'est relu
