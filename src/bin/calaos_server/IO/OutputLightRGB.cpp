@@ -46,8 +46,6 @@ OutputLightRGB::OutputLightRGB(Params &p):
     ioDoc->actionAdd("down_red 5", _("Decrease intensity by X percent of red channel"));
     ioDoc->actionAdd("down_green 5", _("Decrease intensity by X percent of green channel"));
     ioDoc->actionAdd("down_blue 5", _("Decrease intensity by X percent of blue channel"));
-    ioDoc->actionAdd("set_ct 2700", _("Set the colour temperature in kelvin, clamped to the range of the light. Only for lights with colour temperature support"));
-    ioDoc->actionAdd("set_ct warm", _("Set the colour temperature to a preset: warm (2700 K), neutral (4000 K) or cold (6500 K)"));
 
     set_param("gui_type", "light_rgb");
 

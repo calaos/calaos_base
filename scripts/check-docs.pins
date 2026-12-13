@@ -96,8 +96,8 @@ docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:161	da39a3ee5e6b
 docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:209-252	a1fc936d3769	cWarningDom("mqtt") << "Error parsing mqtt payload (" << pay
 docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:30-31	4c24e482cc21	* message - the channel ReolinkCtrl already uses for its cam
 docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:415	c2b7df6201fd	}
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:598-608	a78684886a0e	ioDoc->paramAdd("uptime_expr", _("If the uptime value is not
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:610-633	674bda8c425e	// Does a topic match a subscription? bool MqttCtrl::topicMa
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:602-612	a78684886a0e	ioDoc->paramAdd("uptime_expr", _("If the uptime value is not
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:614-637	674bda8c425e	// Does a topic match a subscription? bool MqttCtrl::topicMa
 docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.h:54-71	e060596bce36	void publishTopic(const string topic, const string payload);
 docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.h:68-71	693f706b3507	* simply discards the flag. */ string getValueJson(const Par
 docs/02_io_drivers.md	1	IO/Mqtt/MqttExternProc_main.cpp:31	76d49c48f28b	#include "Params.h"
@@ -1084,7 +1084,7 @@ docs/10_events_notifications.md	1	JsonApiHandlerWS.cpp:45	9c75e0dc5c7a	/* E4.1q.
 docs/10_events_notifications.md	1	JsonApiHandlerWS.cpp:61-69	f4381c893f30	const Json::const_iterator it = j.find(key); if (it == j.cen
 docs/10_events_notifications.md	1	JsonApiHandlerWS.cpp:61-81	744f1ed94a81	const Json::const_iterator it = j.find(key); if (it == j.cen
 docs/10_events_notifications.md	1	ListeRoom.cpp:564	58c05975a360	now = &k;
-docs/10_events_notifications.md	1	MqttCtrl.cpp:819	aa91fe4081d5	io->setStatusInfo(IOBase::StatusType::BatteryLevel, rawValue
+docs/10_events_notifications.md	1	MqttCtrl.cpp:823	aa91fe4081d5	io->setStatusInfo(IOBase::StatusType::BatteryLevel, rawValue
 docs/10_events_notifications.md	1	NotifManager.cpp:97-203	09ea9c6e8a5c	void NotifManager::sendMailNotification(const string &subjec
 docs/10_events_notifications.md	1	PollListenner.cpp:108-114	6313671f8e6a	return true; } bool PollListenner::GetEvents(string uuid, li
 docs/10_events_notifications.md	1	PollListenner.cpp:116-122	b5fd98c41a98	cDebugDom("poll_listener") << "uuid:" << uuid << " not found

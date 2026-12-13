@@ -423,7 +423,7 @@ Sous-processus `calaos_mqtt`
 | **`topic_pub`** | oui | Topic de **publication** |
 | `path` | oui | Emplacement de la valeur dans le payload |
 
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:598-608](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp).)
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:602-612](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp).)
 
 ⚠️ Les clés sont **`topic_sub`** et **`topic_pub`**. Il n'existe ni `topic` ni `topic_set`.
 
@@ -494,7 +494,8 @@ C'est pourtant la forme donnée par la description du paramètre publiée à cal
   ```
 - Température de couleur (`MqttOutputLightRGB` et `MqttOutputLightDimmer`, optionnelle) :
   `path_color_temp` (chemin JSON de la température lue) l'active ; sans lui, aucun champ de
-  température n'est publié. `data_color_temp` est le payload de la commande `set_ct`, avec
+  température n'est publié. Seuls ces deux drivers déclarent l'action `set_ct` dans leur ioDoc (les
+  autres lampes la refusent). `data_color_temp` est le payload de la commande `set_ct`, avec
   `__##VALUE_COLOR_TEMP##__` ; `color_temp_unit` vaut `mired` (défaut, zigbee2mqtt) ou `kelvin` ;
   `color_temp_min` / `color_temp_max` sont les bornes **dans l'unité du broker** (défauts 150 / 500
   mired, ou 2000 / 6667 K ; inversées, elles sont permutées). L'API expose toujours des kelvins
@@ -549,7 +550,7 @@ octet invalide remplacé par `?`, avec un avertissement
 `IOBase::status_info` (dérivé, [IO/Mqtt/MqttCtrl.h:68-71](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.h),
 [IOBase.h:65,200-205](../src/bin/calaos_server/IOBase.h)). Les clés vont **par paires
 `<sujet>_topic` / `<sujet>_path`**, avec parfois un `<sujet>_expr` de conversion
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:610-633](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:614-637](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
 
 | sujet | clés |
 |---|---|
