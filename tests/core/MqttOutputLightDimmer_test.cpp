@@ -778,6 +778,21 @@ TEST_F(MqttDimmerTest, SetCtIsRefusedWhenTheDriverCannotSendIt)
     EXPECT_FALSE(o->isColorTempKnown());
 }
 
+//set_ct is declared only where the driver can send it: the base class docs
+//must stay free of it, or the installer offers it on KNX, Hue, OLA...
+TEST_F(MqttDimmerTest, SetCtIsDocumentedOnlyOnTheMqttLight)
+{
+    NoCtDimmer *plain = addProbe<NoCtDimmer>("d_probe_doc", firstRoom());
+    const std::string plainDoc = plain->getDoc()->genDocJson().dump();
+    EXPECT_EQ(std::string::npos, plainDoc.find("set_ct")) << plainDoc;
+
+    IOBase *o = make("d_docct", z2m("d_docct", true));
+    ASSERT_NE(nullptr, o);
+    const std::string doc = o->getDoc()->genDocJson().dump();
+    EXPECT_NE(std::string::npos, doc.find("\"set_ct 2700\"")) << doc;
+    EXPECT_NE(std::string::npos, doc.find("\"set_ct warm\"")) << doc;
+}
+
 TEST_F(MqttDimmerTest, WithoutRealStateSetCtIsRecordedAtOnce)
 {
     OptimisticCtDimmer *o = addProbe<OptimisticCtDimmer>("d_probe_opt", firstRoom());

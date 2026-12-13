@@ -491,6 +491,10 @@ void MqttCtrl::colorTempDoc(IODoc *ioDoc)
                     IODoc::TYPE_INT, false);
     ioDoc->paramAdd("color_temp_max", _("Highest colour temperature accepted by the light, in color_temp_unit. Default: 500 mired, or 6667 kelvin"),
                     IODoc::TYPE_INT, false);
+
+    //Declared here and not on the light base classes: only these drivers can send it.
+    ioDoc->actionAdd("set_ct 2700", _("Set the colour temperature in kelvin, clamped to the range of the light. Only for lights with colour temperature support"));
+    ioDoc->actionAdd("set_ct warm", _("Set the colour temperature to a preset: warm (2700 K), neutral (4000 K) or cold (6500 K)"));
 }
 
 void MqttCtrl::colorTempRange(const Params &params, int &minKelvin, int &maxKelvin)
