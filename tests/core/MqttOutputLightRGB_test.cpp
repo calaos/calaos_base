@@ -729,10 +729,13 @@ TEST_F(MqttRGBTest, TheApiItemCarriesTheColorTempAsIntegers)
     EXPECT_EQ(Json("temp"), jio.value("color_mode", Json()));
     EXPECT_EQ(Json("r_ctapi"), jio.value("id", Json()));
 
-    //The screen config payload is a separate contract, left untouched
+    //The screen config only gets the bounds: the state has its own message
     Json dev;
     api.buildJsonIO(o, dev, JsonApi::IoProjection::DeviceConfig);
-    EXPECT_FALSE(dev.contains("color_temp_min"));
+    EXPECT_EQ(Json(2000), dev.value("color_temp_min", Json()));
+    EXPECT_EQ(Json(6667), dev.value("color_temp_max", Json()));
+    EXPECT_FALSE(dev.contains("color_temp"));
+    EXPECT_FALSE(dev.contains("color_mode"));
 }
 
 TEST_F(MqttRGBTest, TheApiItemHasNoColorTempWithoutItsPath)

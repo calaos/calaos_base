@@ -374,6 +374,7 @@ attrapée et ignorée avec un avertissement, sans réponse d'erreur
 |---|---|---|
 | `remote_ui_config` | Réponse à `remote_ui_get_config` (`getRemoteUIConfigMessage()`) | `RemoteUIWebSocketHandler.cpp:183-184` |
 | `remote_ui_io_states` | États initiaux des IOs référencés par les pages | `RemoteUIWebSocketHandler.cpp:257` |
+| `remote_ui_io_color_temp` | Juste après `remote_ui_io_states`, seulement si une lumière référencée a une température de couleur : `{ "<id>": { "color_temp", "color_temp_min", "color_temp_max", "color_mode" } }`, entiers en kelvins | `RemoteUIWebSocketHandler.cpp:450` |
 | `remote_ui_config_update` | Configuration complète poussée (voir ci-dessous) | `RemoteUIWebSocketHandler.cpp:435` |
 | `remote_ui_fw_update_available` | Firmware disponible | `OtaFirmwareManager.cpp:339` |
 | `remote_ui_set_relay` | `{ "relay": <int>, "state": <bool> }` | `IO/RemoteUI/RemoteUIOutputRelay.cpp:49-50` |
@@ -424,6 +425,12 @@ nivelée par le serveur seul ([T3.69](refactoring/T3.69.md)) :
 | `status_info` | objet imbriqué ajouté | jamais |
 
 L'écran tient ses états de `remote_ui_io_states`, pas de sa configuration.
+
+Une lumière avec température de couleur (voir [08_http_api.md](08_http_api.md)) ajoute à son
+`io_items` `color_temp_min` et `color_temp_max`, entiers en kelvins ; la valeur et le mode
+arrivent par `remote_ui_io_color_temp` puis par les `io_changed`. Message séparé parce que
+`remote_ui_io_states` associe chaque id à une chaîne nue dans les firmwares livrés, qui ignorent
+un type de message inconnu.
 
 Clés de `remote_ui_fw_update_available` (dérivé,
 `src/bin/calaos_server/RemoteUI/OtaFirmwareManager.cpp:301-311`) : `hardware_id`, `version`,

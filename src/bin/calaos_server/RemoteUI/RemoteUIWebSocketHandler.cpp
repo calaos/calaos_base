@@ -28,6 +28,7 @@
 #include "OtaFirmwareManager.h"
 #include "LegacyTimezone.h"
 #include "IO/Device.h"
+#include "IO/ColorTempSupport.h"
 #include "ListeRoom.h"
 
 static const char *TAG = "remote_ui";
@@ -435,6 +436,18 @@ void RemoteUIWebSocketHandler::sendInitialIOStates()
         }
 
         sendJson("remote_ui_io_states", jret);
+
+        //Separate message: remote_ui_io_states maps ids to bare strings, which
+        //shipped firmwares parse as such. Older firmwares ignore unknown types.
+        Json ctStates = Json::object();
+        for (const auto &id: iolist)
+        {
+            auto *ct = dynamic_cast<ColorTempSupport *>(ListeRoom::Instance().get_io(id));
+            if (ct && ct->hasColorTemp())
+                ctStates[id] = ct->colorTempJson();
+        }
+        if (!ctStates.empty())
+            sendJson("remote_ui_io_color_temp", ctStates);
 
         cDebugDom(TAG) << "RemoteUIWebSocketHandler: Sent initial IO states ("
                  << iolist.size() << " IOs) to " << authenticated_remote_ui->get_param("id");

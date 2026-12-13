@@ -492,6 +492,27 @@ C'est pourtant la forme donnée par la description du paramètre publiée à cal
     path_state="state" data_on="{&quot;state&quot;:&quot;ON&quot;}" data_off="{&quot;state&quot;:&quot;OFF&quot;}"
     data="{&quot;color&quot;:{&quot;x&quot;:__##VALUE_X##__,&quot;y&quot;:__##VALUE_Y##__},&quot;brightness&quot;:__##VALUE_BRIGHTNESS##__}"/>
   ```
+- Température de couleur (`MqttOutputLightRGB` et `MqttOutputLightDimmer`, optionnelle) :
+  `path_color_temp` (chemin JSON de la température lue) l'active ; sans lui, aucun champ de
+  température n'est publié. `data_color_temp` est le payload de la commande `set_ct`, avec
+  `__##VALUE_COLOR_TEMP##__` ; `color_temp_unit` vaut `mired` (défaut, zigbee2mqtt) ou `kelvin` ;
+  `color_temp_min` / `color_temp_max` sont les bornes **dans l'unité du broker** (défauts 150 / 500
+  mired, ou 2000 / 6667 K ; inversées, elles sont permutées). L'API expose toujours des kelvins
+  entiers : 150-500 mired donnent 2000-6667 K. La valeur publiée est bornée ; une valeur lue nulle
+  ou négative est ignorée. `MqttOutputLightRGB` lit aussi `path_color_mode` (défaut `color_mode`) :
+  `color_temp` met la lampe en mode `temp` (la couleur rapportée devient le blanc de cette
+  température), `hs` / `xy` en mode `color`. `set_ct` sur une lampe éteinte publie d'abord
+  `data_on`. Un `MqttOutputLightDimmer` est toujours en mode `temp`.
+
+  ```xml
+  <calaos:output type="MqttOutputLightRGB" name="Plafonnier" topic_pub="zigbee2mqtt/plafonnier/set"
+    topic_sub="zigbee2mqtt/plafonnier" path_x="color/x" path_y="color/y" path_brightness="brightness"
+    path_state="state" data_on="{&quot;state&quot;:&quot;ON&quot;}" data_off="{&quot;state&quot;:&quot;OFF&quot;}"
+    data="{&quot;color&quot;:{&quot;x&quot;:__##VALUE_X##__,&quot;y&quot;:__##VALUE_Y##__},&quot;brightness&quot;:__##VALUE_BRIGHTNESS##__}"
+    path_color_temp="color_temp" path_color_mode="color_mode"
+    data_color_temp="{&quot;color_temp&quot;:__##VALUE_COLOR_TEMP##__}"
+    color_temp_min="153" color_temp_max="500"/>
+  ```
 - `MqttOutputShutter` : `topic_pub`, `topic_sub` (**optionnel** ici), `payload_open` /
   `payload_close` / `payload_stop` (défauts `OPEN` / `CLOSE` / `STOP`), `state_open` /
   `state_close` (défauts `open` / `closed`). Sans `topic_sub`, l'état est géré par la logique

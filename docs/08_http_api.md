@@ -2480,6 +2480,26 @@ lus dans les params) — un IO string vide donne `"state": ""`. Pour un IO
 `onsongchange`, `onplaylistchange`, `onvolumechange`, `onerror`), `""` avant le premier ; ne pas le
 confondre avec le `status` de `get_state` (`playing`, `pause`, `stop`…, voir plus bas).
 
+**Température de couleur.** Une lumière `OutputLightRGB` ou `OutputLightDimmer` configurée avec
+`path_color_temp` (voir [02_io_drivers.md](02_io_drivers.md#mqtt)) ajoute quatre champs **typés**
+(pas des chaînes) à son objet, dans `get_home` et `get_io` :
+
+| Champ | Type | Sens |
+|---|---|---|
+| `color_temp` | entier, kelvins | température courante ; absent tant qu'aucune n'est connue |
+| `color_temp_min` | entier, kelvins | borne basse (la plus chaude) |
+| `color_temp_max` | entier, kelvins | borne haute (la plus froide) |
+| `color_mode` | `color` ou `temp` | ce que la lampe affiche ; un dimmer vaut toujours `temp` |
+
+Sans `path_color_temp`, aucun des quatre n'est présent et l'objet garde ses octets d'avant. Les
+mêmes champs, avec les mêmes types, accompagnent `state` dans le `data` de l'`io_changed` de la
+lumière. `get_state` reste une table plate `id → state` : il ne les porte pas.
+
+La commande est `set_state` avec `value` = `set_ct <K>` (kelvins entiers), `set_ct warm` (2700 K),
+`set_ct neutral` (4000 K) ou `set_ct cold` (6500 K). La valeur est ramenée dans
+`[color_temp_min, color_temp_max]`. Une lumière sans température de couleur, ou un argument
+illisible, répond `{"success":"false"}`.
+
 ### `get_io`
 
 Requête WS (dérivée, [JsonApiHandlerWS.cpp:186-187](../src/bin/calaos_server/JsonApiHandlerWS.cpp)) :

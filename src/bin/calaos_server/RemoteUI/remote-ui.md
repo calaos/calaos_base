@@ -455,6 +455,27 @@ Once authenticated, the touch screen automatically receives:
 }
 ```
 
+#### 1b. Initial Colour Temperatures
+Sent right after `remote_ui_io_states`, only when a referenced light has a colour temperature
+(`path_color_temp`). Values are JSON integers in kelvins; `color_temp` is absent until known and
+`color_mode` is `color` or `temp`. Firmwares that do not know this message ignore it.
+```json
+{
+  "msg": "remote_ui_io_color_temp",
+  "data": {
+    "ceiling_light": {
+      "color_temp": 3000,
+      "color_temp_min": 2000,
+      "color_temp_max": 6667,
+      "color_mode": "temp"
+    }
+  }
+}
+```
+Such a light also carries `color_temp_min` and `color_temp_max` in its `io_items` entry of the
+configuration; later changes arrive in its `io_changed` events, with the same typed fields.
+`set_ct <K>`, `set_ct warm`, `set_ct neutral` and `set_ct cold` set it.
+
 #### 2. Individual State Update
 ```json
 {
