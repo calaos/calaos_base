@@ -73,7 +73,7 @@ protected:
     virtual bool set_dim_up_real(int percent);
     virtual bool set_dim_down_real(int percent);
     //Only lights that enabled colour temperature can receive set_ct
-    virtual bool set_ct_real(int) { return false; } // LCOV_EXCL_LINE
+    virtual bool set_ct_real(int) { return false; }
 
 public:
     OutputLightDimmer(Params &p);

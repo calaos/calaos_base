@@ -56,7 +56,7 @@ protected:
 
     virtual void setColorReal(const ColorValue &color, bool state) = 0;
     //Only lights that enabled colour temperature can receive set_ct
-    virtual bool set_ct_real(int) { return false; } // LCOV_EXCL_LINE
+    virtual bool set_ct_real(int) { return false; }
 
 public:
     OutputLightRGB(Params &p);

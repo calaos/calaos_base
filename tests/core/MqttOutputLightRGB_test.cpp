@@ -815,6 +815,148 @@ TEST_F(MqttRGBTest, ABadColorTempConfigOrPayloadIsTolerated)
     EXPECT_FALSE(rgb(o)->isColorTempKnown());
 }
 
+TEST_F(MqttRGBTest, AnIdenticalColorTempIsNotAnnouncedTwice)
+{
+    IOBase *o = make("r_ctdup", z2mCt("r_ctdup"));
+    ASSERT_NE(nullptr, rgb(o));
+
+    ChangeCounter n("r_ctdup", o);
+    says("r_ctdup", kCtMsg, o, true);
+    ASSERT_EQ(4000, rgb(o)->getColorTemp());
+    brokerSays("t/r_ctdup", kCtMsg, []()
+               {
+        return true;
+    });
+
+    //Witness OFF: events come in message order, a duplicate would already be counted
+    says("r_ctdup", msg("OFF", kRed), o, false);
+    ExternProcSpawn::runLoopUntil([&]()
+                                  {
+        return n.lastOff;
+    },
+                                  2000);
+    EXPECT_EQ(2, n.changes);
+    EXPECT_EQ(4000, rgb(o)->getColorTemp());
+}
+
+TEST_F(MqttRGBTest, AnUnknownColorModeKeepsTheCurrentMode)
+{
+    IOBase *o = make("r_ctmode", z2mCt("r_ctmode"));
+    ASSERT_NE(nullptr, rgb(o));
+    says("r_ctmode", kCtMsg, o, true);
+    ASSERT_TRUE(rgb(o)->isColorTempMode());
+
+    brokerSays("t/r_ctmode",
+               "{\"state\":\"ON\",\"color_mode\":\"rgb\",\"color_temp\":370," + std::string(kRed) + "}",
+               [&]()
+               {
+        return rgb(o)->getColorTemp() == 2703;
+    });
+    EXPECT_TRUE(rgb(o)->isColorTempMode());
+
+    Params bp;
+    bp.Add("host", kHost);
+    bp.Add("port", kPort);
+    MqttCtrl *ctrl = MqttBrokersList::Instance().get_ctrl(bp);
+    ASSERT_NE(nullptr, ctrl);
+    EXPECT_EQ(MqttCtrl::ColorMode::Unknown, ctrl->getValueColorMode(z2mCt("r_ctmode")));
+}
+
+TEST_F(MqttRGBTest, NoColorModeWithoutAMessageToReadItFrom)
+{
+    Params bp;
+    bp.Add("host", kHost);
+    bp.Add("port", kPort);
+    MqttCtrl *ctrl = MqttBrokersList::Instance().get_ctrl(bp);
+    ASSERT_NE(nullptr, ctrl);
+
+    Params noTopic = z2mCt("r_nomsg");
+    noTopic.Delete("topic_sub");
+    EXPECT_EQ(MqttCtrl::ColorMode::Unknown, ctrl->getValueColorMode(noTopic));
+    EXPECT_EQ(MqttCtrl::ColorMode::Unknown, ctrl->getValueColorMode(z2mCt("r_never_received")));
+}
+
+namespace
+{
+
+Params probeParams(const std::string &id)
+{
+    return { { "id", id }, { "name", id }, { "type", "Test" }, { "enabled", "true" }, { "visible", "true" } };
+}
+
+template <typename T>
+T *addProbe(const std::string &id, Room *room)
+{
+    Params p = probeParams(id);
+    T *io = new T(p);
+    room->AddIO(io);
+    ListeRoom::Instance().addIOHash(io);
+    return io;
+}
+
+//A light with colour temperature but no driver support for set_ct
+class NoCtRGB: public OutputLightRGB
+{
+public:
+    NoCtRGB(Params &p):
+        OutputLightRGB(p)
+    {
+        enableColorTemp(2000, 6500, false);
+    }
+
+protected:
+    void setColorReal(const ColorValue &, bool) override {}
+};
+
+//A light without real state: the base class reports set_ct itself
+class OptimisticCtRGB: public OutputLightRGB
+{
+public:
+    int sent = 0;
+
+    OptimisticCtRGB(Params &p):
+        OutputLightRGB(p)
+    {
+        enableColorTemp(2000, 6500, false);
+    }
+
+protected:
+    void setColorReal(const ColorValue &, bool) override {}
+    bool set_ct_real(int kelvin) override
+    {
+        sent = kelvin;
+        return true;
+    }
+};
+
+} //namespace
+
+TEST_F(MqttRGBTest, SetCtIsRefusedWhenTheDriverCannotSendIt)
+{
+    NoCtRGB *o = addProbe<NoCtRGB>("r_probe_noct", firstRoom());
+    ASSERT_TRUE(o->hasColorTemp());
+    EXPECT_FALSE(o->set_value(std::string("set_ct 3000")));
+    EXPECT_FALSE(o->isColorTempKnown());
+}
+
+TEST_F(MqttRGBTest, WithoutRealStateSetCtIsReportedAtOnce)
+{
+    OptimisticCtRGB *o = addProbe<OptimisticCtRGB>("r_probe_opt", firstRoom());
+    ChangeCounter n("r_probe_opt");
+
+    EXPECT_TRUE(o->set_value(std::string("set_ct 3000")));
+    EXPECT_EQ(3000, o->sent);
+    EXPECT_TRUE(o->isColorTempKnown());
+    EXPECT_EQ(3000, o->getColorTemp());
+    EXPECT_TRUE(o->isColorTempMode());
+    n.settle(1);
+    EXPECT_EQ(1, n.changes);
+
+    EXPECT_TRUE(o->set_value(std::string("set_ct 10000")));
+    EXPECT_EQ(6500, o->sent);
+    EXPECT_EQ(6500, o->getColorTemp());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

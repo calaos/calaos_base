@@ -642,6 +642,78 @@ TEST_F(MqttDimmerTest, SetCtPresetsAndOutOfRangeValuesAreClamped)
     }
 }
 
+namespace
+{
+
+template <typename T>
+T *addProbe(const std::string &id, Room *room)
+{
+    Params p = { { "id", id }, { "name", id }, { "type", "Test" }, { "enabled", "true" }, { "visible", "true" } };
+    T *io = new T(p);
+    room->AddIO(io);
+    ListeRoom::Instance().addIOHash(io);
+    return io;
+}
+
+//A dimmer with colour temperature but no driver support for set_ct
+class NoCtDimmer: public OutputLightDimmer
+{
+public:
+    NoCtDimmer(Params &p):
+        OutputLightDimmer(p)
+    {
+        enableColorTemp(2000, 6500, true);
+    }
+
+protected:
+    bool set_value_real(int) override { return true; }
+};
+
+//A dimmer without real state: the base class records set_ct itself
+class OptimisticCtDimmer: public OutputLightDimmer
+{
+public:
+    int sent = 0;
+
+    OptimisticCtDimmer(Params &p):
+        OutputLightDimmer(p)
+    {
+        enableColorTemp(2000, 6500, true);
+    }
+
+protected:
+    bool set_value_real(int) override { return true; }
+    bool set_ct_real(int kelvin) override
+    {
+        sent = kelvin;
+        return true;
+    }
+};
+
+} //namespace
+
+TEST_F(MqttDimmerTest, SetCtIsRefusedWhenTheDriverCannotSendIt)
+{
+    NoCtDimmer *o = addProbe<NoCtDimmer>("d_probe_noct", firstRoom());
+    ASSERT_TRUE(o->hasColorTemp());
+    EXPECT_FALSE(o->set_value(std::string("set_ct 3000")));
+    EXPECT_FALSE(o->isColorTempKnown());
+}
+
+TEST_F(MqttDimmerTest, WithoutRealStateSetCtIsRecordedAtOnce)
+{
+    OptimisticCtDimmer *o = addProbe<OptimisticCtDimmer>("d_probe_opt", firstRoom());
+
+    EXPECT_TRUE(o->set_value(std::string("set_ct 3000")));
+    EXPECT_EQ(3000, o->sent);
+    EXPECT_TRUE(o->isColorTempKnown());
+    EXPECT_EQ(3000, o->getColorTemp());
+
+    EXPECT_TRUE(o->set_value(std::string("set_ct 1000")));
+    EXPECT_EQ(2000, o->sent);
+    EXPECT_EQ(2000, o->getColorTemp());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
