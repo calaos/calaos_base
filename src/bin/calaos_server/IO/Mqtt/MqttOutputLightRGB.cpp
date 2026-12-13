@@ -63,8 +63,8 @@ MqttOutputLightRGB::MqttOutputLightRGB(Params &p):
         enableColorTemp(minK, maxK, false);
     }
 
-    if (!p.Exists("path_state"))
-        cWarningDom("mqtt") << p["id"] << ": no path_state, the on/off state is guessed from the color";
+    if (p.Exists("path_color_temp") && !p.Exists("path_state"))
+        cWarningDom("mqtt") << p["id"] << ": no path_state, a white colour temperature cannot tell on from off";
 
     subscribeTopicSub([this]() { readValue(); });
 

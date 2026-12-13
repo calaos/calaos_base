@@ -47,8 +47,6 @@ public:
 
     //Empty when the light has no colour temperature, so callers can merge it
     //unconditionally and IOs without one keep their exact bytes.
-    //No named local on purpose: gcov charges its unwind cleanup to the closing
-    //brace, a line no test can reach.
     Json colorTempJson() const
     {
         if (!ctEnabled)

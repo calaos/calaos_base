@@ -163,6 +163,16 @@ void MqttOutputLightDimmer::readValue()
 
 bool MqttOutputLightDimmer::set_ct_real(int kelvin)
 {
+    // A white temperature lights the lamp, as on the RGB lights, in its own message.
+    // old_value is 0 after an off sent while already off: that level is unknown.
+    if (value <= 0)
+    {
+        if (old_value <= 0)
+            old_value = 100;
+        set_on_real();
+        cmd_state = "on";
+        cmd_state_bool = true;
+    }
     ctrl->setValueColorTemp(get_params(), kelvin);
     return true;
 }

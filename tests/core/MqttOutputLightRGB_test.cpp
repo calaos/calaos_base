@@ -624,7 +624,7 @@ TEST_F(MqttRGBTest, AColorTempChangeAloneIsAnnounced)
         return rgb(o)->getColorTemp() == 2703;
     });
     c.disconnect();
-    EXPECT_GE(changes, 1);
+    EXPECT_EQ(1, changes);
     EXPECT_TRUE(o->get_value_bool());
 }
 
@@ -793,6 +793,16 @@ TEST_F(MqttRGBTest, ABadColorTempConfigOrPayloadIsTolerated)
     ASSERT_NE(nullptr, rgb(o));
     EXPECT_EQ(2000, rgb(o)->getColorTempMin());
     EXPECT_EQ(6667, rgb(o)->getColorTempMax());
+
+    Params zero = z2m("r_ctzero", true);
+    zero.Add("path_color_temp", "color_temp");
+    zero.Add("color_temp_min", "0");
+    zero.Add("color_temp_max", "-5");
+    IOBase *z = make("r_ctzero", zero);
+    ASSERT_NE(nullptr, rgb(z));
+    EXPECT_EQ(2000, rgb(z)->getColorTempMin());
+    EXPECT_EQ(6667, rgb(z)->getColorTempMax());
+
     says("r_ctbad", msg("ON", kRed), o, true);
 
     //Without data_color_temp, set_ct has nothing to publish

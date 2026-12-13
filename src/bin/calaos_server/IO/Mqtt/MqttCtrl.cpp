@@ -464,10 +464,13 @@ static void colorTempBrokerRange(const Params &params, int &lo, int &hi)
     const bool kelvin = colorTempInKelvin(params);
     lo = kelvin ? 2000 : 150;
     hi = kelvin ? 6667 : 500;
-    if (params.Exists("color_temp_min"))
-        Utils::from_string(params["color_temp_min"], lo);
-    if (params.Exists("color_temp_max"))
-        Utils::from_string(params["color_temp_max"], hi);
+    //A bound <= 0 has no kelvin equivalent: keep the default
+    int v = 0;
+    if (params.Exists("color_temp_min") && Utils::from_string(params["color_temp_min"], v) && v > 0)
+        lo = v;
+    v = 0;
+    if (params.Exists("color_temp_max") && Utils::from_string(params["color_temp_max"], v) && v > 0)
+        hi = v;
     if (lo > hi)
         std::swap(lo, hi);
 }

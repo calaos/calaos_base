@@ -2497,8 +2497,10 @@ lumière. `get_state` reste une table plate `id → state` : il ne les porte pas
 
 La commande est `set_state` avec `value` = `set_ct <K>` (kelvins entiers), `set_ct warm` (2700 K),
 `set_ct neutral` (4000 K) ou `set_ct cold` (6500 K). La valeur est ramenée dans
-`[color_temp_min, color_temp_max]`. Une lumière sans température de couleur, ou un argument
-illisible, répond `{"success":"false"}`.
+`[color_temp_min, color_temp_max]`. Une lumière éteinte est rallumée avant de recevoir la
+température, quel que soit le chemin (API, règle, Lua, MCP) : voir docs/02 pour le détail par
+type. Une lumière sans température de couleur, ou un argument illisible, répond
+`{"success":"false"}`.
 
 ### `get_io`
 

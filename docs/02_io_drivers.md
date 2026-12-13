@@ -501,8 +501,12 @@ C'est pourtant la forme donnée par la description du paramètre publiée à cal
   entiers : 150-500 mired donnent 2000-6667 K. La valeur publiée est bornée ; une valeur lue nulle
   ou négative est ignorée. `MqttOutputLightRGB` lit aussi `path_color_mode` (défaut `color_mode`) :
   `color_temp` met la lampe en mode `temp` (la couleur rapportée devient le blanc de cette
-  température), `hs` / `xy` en mode `color`. `set_ct` sur une lampe éteinte publie d'abord
-  `data_on`. Un `MqttOutputLightDimmer` est toujours en mode `temp`.
+  température), `hs` / `xy` en mode `color`. `set_ct` sur une lampe éteinte la rallume avant de
+  publier la température, dans un message séparé (règles, Lua et MCP compris, qui passent par
+  `set_value`) : le RGB publie `data_on` (sans `data_on`, il ne se rallume pas) ; le
+  `MqttOutputLightDimmer` publie `data_on` s'il existe (l'appareil reprend sa luminosité), sinon
+  `data` avec la dernière luminosité non nulle connue, ou 100 % à défaut. Un
+  `MqttOutputLightDimmer` est toujours en mode `temp`.
 
   ```xml
   <calaos:output type="MqttOutputLightRGB" name="Plafonnier" topic_pub="zigbee2mqtt/plafonnier/set"
