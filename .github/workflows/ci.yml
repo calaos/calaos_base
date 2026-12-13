@@ -589,6 +589,41 @@ jobs:
           pip show mcp fastapi starlette uvicorn websockets pydantic \
               | grep -E '^(Name|Version):'
 
+  # data/debug/dist is committed and served as is: a Dependabot bump of
+  # data/debug/package.json changes nothing the debug page serves until gulp is
+  # rerun. Always run (the build takes seconds); a paths filter would need a
+  # workflow-level trigger and skip this required-looking check on other pushes.
+  debug-dist:
+    name: Debug web dist up to date
+    runs-on: ubuntu-latest
+    container: node:22-bookworm
+    # npm ci runs third-party install scripts: keep the token read-only and off disk.
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build data/debug with gulp
+        working-directory: data/debug
+        run: |
+          npm ci --no-audit --no-fund
+          npx gulp build
+
+      - name: Committed dist must match the build
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          # --porcelain also lists new untracked outputs, which git diff ignores.
+          changes=$(git status --porcelain -- data/debug/dist)
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            echo "::error::data/debug/dist is stale. Run 'npm ci && npx gulp build' in data/debug and commit data/debug/dist."
+            exit 1
+          fi
+
   # A workflow_run gate breaks by never firing: GitHub matches the quoted
   # workflow by its name:, and an unmatched name is not an error. Nothing else
   # in the tree would notice that publication had simply stopped.

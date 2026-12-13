@@ -28,6 +28,7 @@
 #include "AdminEvents.h"
 
 #include "CalaosConfig.h"
+#include "IO/ColorTempSupport.h"
 #include "IO/Device.h"
 #include "IO/RemoteUI/RemoteUI.h"
 #include "RemoteUIProvisioningHandler.h"
@@ -239,7 +240,7 @@ protected:
     void SetUp() override
     {
         JsonApiCharacterizationTest::SetUp();
-        loadConfig(house(), rulesXmlDocument(""));
+        loadConfig(houseXml(), rulesXmlDocument(""));
 
         screen = dynamic_cast<RemoteUI *>(ListeRoom::Instance().get_io(SCREEN));
         ASSERT_NE(screen, nullptr);
@@ -263,6 +264,8 @@ protected:
         pumpEventLoop(2);
         JsonApiCharacterizationTest::TearDown();
     }
+
+    virtual std::string houseXml() { return house(); }
 
     Device *device() { return ListeRoom::Instance().findIOAs<Device>(DEV); }
 
@@ -365,6 +368,103 @@ TEST_F(RemoteUIDeviceTest, ConfigUpdateListsTheDeviceIos)
         ids.insert(item.value("id", ""));
     for (const char *id: { DEV, DEV_MODE, DEV_CMD, EXT_TEMP, PLAIN })
         EXPECT_TRUE(ids.count(id)) << id;
+}
+
+namespace
+{
+
+//A colour temperature light with a known state, without any driver behind it
+class CtPanelLight: public IOBase, public ColorTempSupport
+{
+public:
+    CtPanelLight(Params &p):
+        IOBase(p, IOBase::IO_OUTPUT)
+    {
+        enableColorTemp(2200, 6500, true);
+        updateColorTemp(3000);
+    }
+
+    DATA_TYPE get_type() override { return TSTRING; }
+    std::string get_value_string() override { return "50"; }
+    double get_value_double() override { return 50; }
+    bool set_value(std::string) override { return false; }
+    bool set_value(double) override { return false; }
+};
+
+const char *const CT_LIGHT = "rui1_ct_light";
+
+std::string ctHouse()
+{
+    std::string widgets =
+        std::string("          <calaos:widget type=\"switch\" x=\"0\" y=\"0\" io_id=\"") + PLAIN + "\"/>\n" +
+        "          <calaos:widget type=\"LightDimmer\" x=\"1\" y=\"0\" io_id=\"" + CT_LIGHT + "\"/>\n";
+    std::string ios = internalIoXml("InternalBool", PLAIN, "Plain") +
+                      "    <calaos:output type=\"CtPanelLight\" id=\"" + CT_LIGHT + "\" name=\"Ct\" />\n";
+    std::string screen =
+        "    <calaos:remote_ui type=\"RemoteUI\" id=\"" + std::string(SCREEN) +
+        "\" name=\"Screen\" enabled=\"true\" visible=\"true\" device_type=\"waveshare-86-panel\""
+        " grid_w=\"3\" grid_h=\"3\">\n"
+        "      <calaos:pages>\n        <calaos:page name=\"p1\">\n" +
+        widgets +
+        "        </calaos:page>\n      </calaos:pages>\n    </calaos:remote_ui>\n";
+    return ioXmlDocument(roomXml("Salon", "salon", ios + screen));
+}
+
+} //namespace
+
+REGISTER_IO(CtPanelLight)
+
+class RemoteUIColorTempTest: public RemoteUIDeviceTest
+{
+protected:
+    std::string houseXml() override { return ctHouse(); }
+};
+
+TEST_F(RemoteUIColorTempTest, InitialStatesAreFollowedByTheColorTempOfTheLights)
+{
+    handler->sendInitialIOStates();
+
+    const Json states = lastOfType("remote_ui_io_states");
+    ASSERT_TRUE(states.is_object());
+    //The shipped firmwares read a bare string here: the colour stays out
+    EXPECT_EQ(states.at("data").at(CT_LIGHT), Json("50"));
+
+    const Json env = lastOfType("remote_ui_io_color_temp");
+    ASSERT_TRUE(env.is_object());
+    const Json expected = { { CT_LIGHT, { { "color_temp", 3000 }, { "color_temp_min", 2200 }, { "color_temp_max", 6500 }, { "color_mode", "temp" } } } };
+    EXPECT_EQ(env.at("data"), expected);
+}
+
+TEST_F(RemoteUIDeviceTest, NoColorTempMessageWithoutAColorTempLight)
+{
+    handler->sendInitialIOStates();
+
+    ASSERT_TRUE(lastOfType("remote_ui_io_states").is_object());
+    EXPECT_TRUE(lastOfType("remote_ui_io_color_temp").is_null());
+}
+
+TEST_F(RemoteUIColorTempTest, ConfigItemsCarryOnlyTheBounds)
+{
+    handler->sendConfigUpdate();
+    const Json env = lastOfType("remote_ui_config_update");
+    ASSERT_TRUE(env.is_object());
+
+    Json light, plain;
+    for (const Json &item: env.at("data").at("io_items"))
+    {
+        if (item.value("id", "") == CT_LIGHT)
+            light = item;
+        if (item.value("id", "") == PLAIN)
+            plain = item;
+    }
+    ASSERT_TRUE(light.is_object());
+    EXPECT_EQ(light.at("color_temp_min"), Json(2200));
+    EXPECT_EQ(light.at("color_temp_max"), Json(6500));
+    EXPECT_FALSE(light.contains("color_temp"));
+    EXPECT_FALSE(light.contains("color_mode"));
+
+    ASSERT_TRUE(plain.is_object());
+    EXPECT_FALSE(plain.contains("color_temp_min"));
 }
 
 class RemoteUIScreensaverTimeoutTest: public RemoteUIDeviceTest

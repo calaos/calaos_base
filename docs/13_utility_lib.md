@@ -410,7 +410,7 @@ boucle », avec le même garde-fou de durée de vie.
 
 Conversions de couleurs pour les IOs RGB. La classe s'appelle **`ColorValue`** et ses composantes
 sont **privées** (union RGB/HSV/HSL + alpha) : on passe par les accesseurs
-(dérivé, `src/lib/ColorUtils.h:93-123`).
+(dérivé, `src/lib/ColorUtils.h:99-129`).
 
 ```cpp
 // Construction (dérivé, ColorUtils.h:32-34, 84-88)

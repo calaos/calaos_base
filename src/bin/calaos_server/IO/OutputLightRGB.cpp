@@ -46,6 +46,8 @@ OutputLightRGB::OutputLightRGB(Params &p):
     ioDoc->actionAdd("down_red 5", _("Decrease intensity by X percent of red channel"));
     ioDoc->actionAdd("down_green 5", _("Decrease intensity by X percent of green channel"));
     ioDoc->actionAdd("down_blue 5", _("Decrease intensity by X percent of blue channel"));
+    ioDoc->actionAdd("set_ct 2700", _("Set the colour temperature in kelvin, clamped to the range of the light. Only for lights with colour temperature support"));
+    ioDoc->actionAdd("set_ct warm", _("Set the colour temperature to a preset: warm (2700 K), neutral (4000 K) or cold (6500 K)"));
 
     set_param("gui_type", "light_rgb");
 
@@ -134,10 +136,28 @@ bool OutputLightRGB::set_value(std::string val)
         {
             color = c;
             state = true;
+            updateColorMode(false);
 
             setColor(color, state);
 
             DELETE_NULL(timer_auto);
+        }
+    }
+    else if (Utils::strStartsWith(val, "set_ct "))
+    {
+        int kelvin;
+        if (!hasColorTemp() || !parseColorTempCommand(val.substr(7), kelvin))
+            return false;
+        kelvin = clampColorTemp(kelvin);
+        if (!set_ct_real(kelvin))
+            return false;
+        DELETE_NULL(timer_auto);
+        if (!useRealState)
+        {
+            updateColorTemp(kelvin);
+            updateColorMode(true);
+            EmitSignalIO();
+            emitChange();
         }
     }
     else if (val.compare(0, 8, "set_red ") == 0)
@@ -289,6 +309,15 @@ void OutputLightRGB::emitChange()
     int v = state?((color.getRed() << 16) +
             (color.getGreen() << 8) +
             color.getBlue()):0;
+
+    if (hasColorTemp())
+    {
+        EventManager::createWithObjects(CalaosEvent::EventIOChanged, get_param("id"),
+                                        { { "state", state ? color.toRgb().toString() : "0" },
+                                          { "state_int", Utils::to_string(v) } },
+                                        colorTempJson());
+        return;
+    }
 
     EventManager::create(CalaosEvent::EventIOChanged,
                          { { "id", get_param("id") },

@@ -286,26 +286,26 @@ Le protocole MQTT est **volontairement minimal**, et il n'a **ni action ni type*
 
 **Paramètres de connexion au broker** — ils ne passent **pas** par une trame IPC. Ils sont
 sérialisés en JSON et donnés au sous-processus comme **unique argument de ligne de commande**
-(dérivé, `MqttCtrl.cpp:30-42`) :
+(dérivé, `MqttCtrl.cpp:32-44`) :
 
 ```json
 {"host": "192.168.1.5", "port": "1883", "keepalive": "120", "user": "admin", "password": "secret"}
 ```
 
 `user`/`password` ne sont ajoutés que si **les deux** existent dans la configuration de l'IO
-(`MqttCtrl.cpp:36-40`). Le sous-processus exige exactement `argc == 2` après consommation de
+(`MqttCtrl.cpp:38-42`). Le sous-processus exige exactement `argc == 2` après consommation de
 `--socket`/`--namespace` et refuse de démarrer sinon
 (`MqttExternProc_main.cpp:251-255`).
 
 **Serveur → sous-processus** — publier, et rien d'autre
-(dérivé, `MqttCtrl.cpp:169-179` ; consommé par `MqttExternProc_main.cpp:213-231`) :
+(dérivé, `MqttCtrl.cpp:171-181` ; consommé par `MqttExternProc_main.cpp:213-231`) :
 
 ```json
 {"topic": "commandes/lumiere", "payload": "1"}
 ```
 
 **Sous-processus → serveur** — un message reçu du broker
-(dérivé, `MqttExternProc_main.cpp:312-322` ; consommé par `MqttCtrl.cpp:51-92`) :
+(dérivé, `MqttExternProc_main.cpp:312-322` ; consommé par `MqttCtrl.cpp:53-94`) :
 
 ```json
 {"topic": "capteurs/temp", "payload": "21.5"}
@@ -314,8 +314,8 @@ sérialisés en JSON et donnés au sous-processus comme **unique argument de lig
 **Il n'existe pas de message d'abonnement.** Le sous-processus s'abonne à `#` — c'est-à-dire
 à **tout le broker** — dès la connexion (`MqttExternProc_main.cpp:136,153`), et c'est le
 serveur qui filtre : `MqttCtrl::subscribeTopic()` enregistre des callbacks côté serveur
-(`MqttCtrl.cpp:103-153`) et `topicMatchesSubscription()` fait le tri à la réception
-(`MqttCtrl.cpp:83-89`).
+(`MqttCtrl.cpp:105-155`) et `topicMatchesSubscription()` fait le tri à la réception
+(`MqttCtrl.cpp:85-91`).
 
 Les payloads non-UTF8 ne sont plus supprimés en silence : `payloadToJsonString()` remplace
 les octets invalides par `?` et délivre le message (note de version « MQTT »).
@@ -329,11 +329,11 @@ même partout** — c'est mesuré, pas déduit :
 
 | Contrôleur | Politique de respawn sur `processExited` |
 |---|---|
-| `MqttCtrl` (`:44-49`) | relance **immédiate**, sans délai |
-| `KNXCtrl` (`:37-42`, `:49-54`) | relance **immédiate**, sur les deux processus |
-| `OLACtrl` (`:32-37`) | relance **immédiate** |
-| `OwCtrl` (`:34-39`) | relance **immédiate** |
-| `ReolinkCtrl` (`:37-43`) | relance **immédiate**, après purge des caméras enregistrées |
+| `MqttCtrl` (`:46-51`) | relance **immédiate**, sans délai |
+| `KNXCtrl` (`:39-44`, `:51-56`) | relance **immédiate**, sur les deux processus |
+| `OLACtrl` (`:34-39`) | relance **immédiate** |
+| `OwCtrl` (`:36-41`) | relance **immédiate** |
+| `ReolinkCtrl` (`:39-45`) | relance **immédiate**, après purge des caméras enregistrées |
 | `RoonCtrl` (`Audio/RoonPlayer.cpp:39-44`) | relance **immédiate** |
 | `ScriptExec` (`:116-135`) | **aucun** respawn : le handler nettoie et rend la main au script appelant |
 | `WagoMap` (`:57-64`, `:113-135`) | **backoff, infini** — voir ci-dessous |

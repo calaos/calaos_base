@@ -202,7 +202,7 @@ attendre un `true`, un `false` ou un nombre JSON : il reçoit `"true"`,
 (voir [Devices](#devices--commande-et-objet-device)) et `buildJsonEventLog()`, réécrit en
 nlohmann : `total_page`, `total_count`, `page` et `per_page` y sont de vrais
 **entiers JSON**
-([JsonApi.cpp:2375-2380](../src/bin/calaos_server/JsonApi.cpp)). Hors de l'objet
+([JsonApi.cpp:2389-2394](../src/bin/calaos_server/JsonApi.cpp)). Hors de l'objet
 `device`, c'est le seul endroit où un client doit attendre un nombre. Toujours dans `eventlog`, le champ
 `event_raw` de chaque entrée est un **objet JSON imbriqué** (le JSON de
 l'événement est reparsé), et non une chaîne
@@ -247,9 +247,9 @@ connexion ([JsonApiHandlerHttp.cpp:134-142, 120-135](../src/bin/calaos_server/Js
 
 Les credentials sont lus dans `local_config.xml` : `cn_user`/`cn_pass` s'ils
 existent tous les deux, sinon repli sur les anciens `calaos_user` /
-`calaos_password` ([JsonApi.cpp:166-183](../src/bin/calaos_server/JsonApi.cpp)).
+`calaos_password` ([JsonApi.cpp:167-184](../src/bin/calaos_server/JsonApi.cpp)).
 La comparaison passe par un SHA-256 + `CRYPTO_memcmp` à temps constant
-(`secureCompare()`, [JsonApi.cpp:153-164](../src/bin/calaos_server/JsonApi.cpp)).
+(`secureCompare()`, [JsonApi.cpp:154-165](../src/bin/calaos_server/JsonApi.cpp)).
 
 ### HTTP — jeton de capture (`camera_token`)
 Une balise `<img>` ne peut porter que des paramètres GET : sans jeton, le mot de
@@ -300,7 +300,7 @@ chaque image.
 premier échec, doublé à chaque suivant, plafonné à 60 s ; une entrée est oubliée
 après 900 s sans activité, la table est bornée à 1024 IPs
 ([JsonApi.h:61-67](../src/bin/calaos_server/JsonApi.h),
-[JsonApi.cpp:40-141](../src/bin/calaos_server/JsonApi.cpp)). Un login réussi
+[JsonApi.cpp:41-142](../src/bin/calaos_server/JsonApi.cpp)). Un login réussi
 efface l'entrée. Pendant le blocage, HTTP répond 400 et WS répond
 `{"msg":"login","data":{"success":"false"}}` puis ferme.
 
@@ -2467,7 +2467,7 @@ Réponse (capturé, `tests/core/golden/http_get_home.json`, extrait) :
 ```
 
 Champs produits par `buildJsonIO()`, présents seulement s'ils existent sur l'IO
-([JsonApi.cpp:298-339](../src/bin/calaos_server/JsonApi.cpp)) : `id`, `name`,
+([JsonApi.cpp:299-340](../src/bin/calaos_server/JsonApi.cpp)) : `id`, `name`,
 `type`, `hits`, `var_type` (`bool`/`float`/`string`), `visible`,
 `chauffage_id`, `rw`, `unit`, `gui_type`, `state`, `auto_scenario`, `step`,
 `io_type`, `io_style`, `value_warning`, plus un objet `status_info` le cas
@@ -2479,6 +2479,28 @@ lus dans les params) — un IO string vide donne `"state": ""`. Pour un IO
 `audio_player`, `state` est le **dernier évènement** (`onplay`, `onpause`, `onstop`,
 `onsongchange`, `onplaylistchange`, `onvolumechange`, `onerror`), `""` avant le premier ; ne pas le
 confondre avec le `status` de `get_state` (`playing`, `pause`, `stop`…, voir plus bas).
+
+**Température de couleur.** Une lumière `OutputLightRGB` ou `OutputLightDimmer` configurée avec
+`path_color_temp` (voir [02_io_drivers.md](02_io_drivers.md#mqtt)) ajoute quatre champs **typés**
+(pas des chaînes) à son objet, dans `get_home` et `get_io` :
+
+| Champ | Type | Sens |
+|---|---|---|
+| `color_temp` | entier, kelvins | température courante ; absent tant qu'aucune n'est connue |
+| `color_temp_min` | entier, kelvins | borne basse (la plus chaude) |
+| `color_temp_max` | entier, kelvins | borne haute (la plus froide) |
+| `color_mode` | `color` ou `temp` | ce que la lampe affiche ; un dimmer vaut toujours `temp` |
+
+Sans `path_color_temp`, aucun des quatre n'est présent et l'objet garde ses octets d'avant. Les
+mêmes champs, avec les mêmes types, accompagnent `state` dans le `data` de l'`io_changed` de la
+lumière. `get_state` reste une table plate `id → state` : il ne les porte pas.
+
+La commande est `set_state` avec `value` = `set_ct <K>` (kelvins entiers), `set_ct warm` (2700 K),
+`set_ct neutral` (4000 K) ou `set_ct cold` (6500 K). La valeur est ramenée dans
+`[color_temp_min, color_temp_max]`. Une lumière éteinte est rallumée avant de recevoir la
+température, quel que soit le chemin (API, règle, Lua, MCP) : voir docs/02 pour le détail par
+type. Une lumière sans température de couleur, ou un argument illisible, répond
+`{"success":"false"}`.
 
 ### `get_io`
 
@@ -2501,7 +2523,7 @@ Réponse (capturé, `tests/core/golden/e40b_ws_get_io.json`, extrait) :
 ```
 
 Les identifiants inconnus sont **silencieusement omis** de la réponse
-([JsonApi.cpp:900-917](../src/bin/calaos_server/JsonApi.cpp)) : la taille de la
+([JsonApi.cpp:901-918](../src/bin/calaos_server/JsonApi.cpp)) : la taille de la
 réponse peut être inférieure à celle de la demande.
 
 ### `get_state`
@@ -2522,7 +2544,7 @@ Réponse : un dictionnaire plat `{id: valeur}` (capturé,
 Cas particulier : un IO de `gui_type` `audio_player` n'est pas rendu comme un
 scalaire mais comme un **objet** (`playlist_current_track`, `volume`,
 `playlist_size`, `time_elapsed`, `status`, `current_track`) et la réponse est
-alors asynchrone ([JsonApi.cpp:575-758](../src/bin/calaos_server/JsonApi.cpp)).
+alors asynchrone ([JsonApi.cpp:576-759](../src/bin/calaos_server/JsonApi.cpp)).
 `status` vaut `playing`, `pause`, `stop`, `error` ou `song_change`.
 
 ### `set_state`
@@ -2534,7 +2556,7 @@ Requête HTTP (dérivée, [JsonApiHandlerHttp.cpp:521-526](../src/bin/calaos_ser
 ```
 Réponse (dérivée) : `{"success":"true"}` ou `{"success":"false"}`. `false`
 couvre indistinctement « IO inconnu » et « la commande a échoué »
-([JsonApi.cpp:919-941](../src/bin/calaos_server/JsonApi.cpp)) — il n'y a pas de
+([JsonApi.cpp:920-942](../src/bin/calaos_server/JsonApi.cpp)) — il n'y a pas de
 message d'erreur distinct.
 
 ### Devices : commande et objet `device`
@@ -2857,7 +2879,7 @@ Réponse (capturé, `tests/core/golden/e40c_http_get_timerange.json`, extrait) :
 ```
 `day` va de 1 (lundi) à 7 (dimanche) ; `months` est un bitset de 12 caractères
 **inversé** à l'émission pour se lire de gauche à droite
-([JsonApi.cpp:1963-1967](../src/bin/calaos_server/JsonApi.cpp)). IO qui n'est
+([JsonApi.cpp:1977-1981](../src/bin/calaos_server/JsonApi.cpp)). IO qui n'est
 pas une plage horaire → `{"error":"wrong input"}`.
 
 ### `set_timerange`
@@ -2996,7 +3018,7 @@ Le payload de scénario porte donc **trois clés** que tout client doit lire. El
 sont **produites, jamais consommées** : `autoscenario create` / `modify` ne
 construisent leurs `Params` que sur six clés nommées en dur (`auto_scenario`,
 `name`, `visible`, `cycle`, `disabled`, plus la pièce) et **ignorent** les trois
-([JsonApi.cpp:2199-2207](../src/bin/calaos_server/JsonApi.cpp),
+([JsonApi.cpp:2213-2221](../src/bin/calaos_server/JsonApi.cpp),
 [IO/Scenario.cpp:123-139](../src/bin/calaos_server/IO/Scenario.cpp)) :
 
 | Clé | Valeur | Sens |
@@ -3047,7 +3069,7 @@ entière, `autoscenario` / `type: "reenable"`, disponible sur les **deux**
 transports ([JsonApiHandlerHttp.cpp:1181-1185](../src/bin/calaos_server/JsonApiHandlerHttp.cpp),
 [JsonApiHandlerWS.cpp:578-582](../src/bin/calaos_server/JsonApiHandlerWS.cpp)).
 Trois réponses possibles (dérivées de
-[JsonApi.cpp:2361-2390](../src/bin/calaos_server/JsonApi.cpp) et
+[JsonApi.cpp:2375-2404](../src/bin/calaos_server/JsonApi.cpp) et
 [Scenario/AutoScenario.cpp:272-306](../src/bin/calaos_server/Scenario/AutoScenario.cpp)) :
 
 - `id` qui n'est pas un scénario → `{"error":"wrong input"}` ;
@@ -3059,7 +3081,7 @@ Trois réponses possibles (dérivées de
 
 ### `eventlog`
 
-Requête (dérivée, [JsonApi.cpp:2392-2535](../src/bin/calaos_server/JsonApi.cpp)) :
+Requête (dérivée, [JsonApi.cpp:2406-2549](../src/bin/calaos_server/JsonApi.cpp)) :
 ```json
 {"action": "eventlog", "cn_user": "user", "cn_pass": "pass",
  "page": "0", "per_page": "100"}
@@ -3121,7 +3143,7 @@ donc toujours une réponse par page demandée.
 #### `per_page` est validé, et son refus est le seul refus **synchrone**
 
 `per_page ≤ 0` est refusé **avant** que la requête n'atteigne le thread SQLite
-([JsonApi.cpp:2501-2506](../src/bin/calaos_server/JsonApi.cpp)) — c'est la garde
+([JsonApi.cpp:2515-2520](../src/bin/calaos_server/JsonApi.cpp)) — c'est la garde
 T3.19, qui remplace une division entière par zéro fatale au processus :
 
 ```json
@@ -3256,17 +3278,17 @@ elles contiennent une faute de frappe historique (`unkown` au lieu de
 |---|---|---|
 | `unknown action` | [JsonApiHandlerHttp.cpp:333](../src/bin/calaos_server/JsonApiHandlerHttp.cpp) | action HTTP inconnue (orthographe correcte, ici) |
 | `unkown audio_action` | [JsonApiHandlerHttp.cpp:1015, 862](../src/bin/calaos_server/JsonApiHandlerHttp.cpp), [JsonApiHandlerWS.cpp:461, 461](../src/bin/calaos_server/JsonApiHandlerWS.cpp) | **coquille** — sous-action audio inconnue |
-| `unkown player_id` | [JsonApi.cpp:935](../src/bin/calaos_server/JsonApi.cpp) | **coquille** — `id` fourni mais pas un player |
-| `empty player id` | [JsonApi.cpp:935](../src/bin/calaos_server/JsonApi.cpp) | `id` absent ou vide |
+| `unkown player_id` | [JsonApi.cpp:936](../src/bin/calaos_server/JsonApi.cpp) | **coquille** — `id` fourni mais pas un player |
+| `empty player id` | [JsonApi.cpp:936](../src/bin/calaos_server/JsonApi.cpp) | `id` absent ou vide |
 | `unkown camera id` | [JsonApiHandlerHttp.cpp:1193](../src/bin/calaos_server/JsonApiHandlerHttp.cpp) | **coquille** — `id` fourni mais pas une caméra |
-| `wrong item` | [JsonApi.cpp:1252](../src/bin/calaos_server/JsonApi.cpp) | `item` absent ou non entier |
+| `wrong item` | [JsonApi.cpp:1266](../src/bin/calaos_server/JsonApi.cpp) | `item` absent ou non entier |
 | `wrong from/count` | 14 occurrences dans les builders `audio_db` | `from`/`count` absents ou non entiers |
-| `wrong io/param` | [JsonApi.cpp:823, 703, 733](../src/bin/calaos_server/JsonApi.cpp) | `get_param`/`set_param`/`del_param` : IO ou param invalide |
-| `param refused` | [JsonApi.cpp:1433, 1313](../src/bin/calaos_server/JsonApi.cpp) (`ret = {{ "error", "param refused" }};`) | `set_param`/`del_param` : le modèle ou l'API refuse cette clef — `id`, un paramètre structurel, un octet illisible en XML, ou un paramètre de définition de scénario. **Distinct de `wrong io/param`**, qui veut dire *introuvable* |
-| `wrong id` | [JsonApi.cpp:769, 650](../src/bin/calaos_server/JsonApi.cpp) | `get_states` / `query` : IO introuvable |
-| `wrong input` | [JsonApi.cpp:1781, 1815, 1898, 2004, 2030, 2157, 2180, 2203](../src/bin/calaos_server/JsonApi.cpp) | plage horaire ou scénario introuvable |
-| `scenario creation failed` | [JsonApi.cpp:2102, 1950](../src/bin/calaos_server/JsonApi.cpp) | |
-| `scenario modification failed` | [JsonApi.cpp:2138](../src/bin/calaos_server/JsonApi.cpp) | |
+| `wrong io/param` | [JsonApi.cpp:824, 703, 733](../src/bin/calaos_server/JsonApi.cpp) | `get_param`/`set_param`/`del_param` : IO ou param invalide |
+| `param refused` | [JsonApi.cpp:1447, 1313](../src/bin/calaos_server/JsonApi.cpp) (`ret = {{ "error", "param refused" }};`) | `set_param`/`del_param` : le modèle ou l'API refuse cette clef — `id`, un paramètre structurel, un octet illisible en XML, ou un paramètre de définition de scénario. **Distinct de `wrong io/param`**, qui veut dire *introuvable* |
+| `wrong id` | [JsonApi.cpp:770, 650](../src/bin/calaos_server/JsonApi.cpp) | `get_states` / `query` : IO introuvable |
+| `wrong input` | [JsonApi.cpp:1795, 1815, 1898, 2004, 2030, 2157, 2180, 2203](../src/bin/calaos_server/JsonApi.cpp) | plage horaire ou scénario introuvable |
+| `scenario creation failed` | [JsonApi.cpp:2116, 1950](../src/bin/calaos_server/JsonApi.cpp) | |
+| `scenario modification failed` | [JsonApi.cpp:2152](../src/bin/calaos_server/JsonApi.cpp) | |
 | `invalid months` / `invalid day` / `invalid range` / `invalid ranges` | `set_timerange` | validation du corps, rien n'est modifié ; voir [`set_timerange`](#set_timerange) |
 | `config_not_loaded` | `CONFIG_NOT_LOADED`, [CalaosConfig.h](../src/bin/calaos_server/CalaosConfig.h) | `autoscenario` : un fichier à écrire n'a pas été chargé, rien n'a changé, voir [Fichier non chargé](#fichier-non-chargé) |
 | `config_not_written` | `CONFIG_NOT_WRITTEN`, [CalaosConfig.h](../src/bin/calaos_server/CalaosConfig.h) | `autoscenario`, `set_timerange` : changement en mémoire, pas sur le disque, voir [Fichier non écrit](#fichier-non-écrit) |
@@ -3274,7 +3296,7 @@ elles contiennent une faute de frappe historique (`unkown` au lieu de
 | `history unavailable: <raison>` | [HistLogger.cpp:549](../src/bin/calaos_server/HistLogger.cpp) | `eventlog` : la requête SQL a échoué (ex. `database is locked`) — refus **asynchrone** ; la raison est le message générique de SQLite, jamais le contenu d'un événement |
 | `history is disabled` | [HistLogger.cpp:441](../src/bin/calaos_server/HistLogger.cpp) | `eventlog` : `events.db` n'a pas pu être ouvert au démarrage |
 | `page is out of range` | [HistLogger.cpp:252](../src/bin/calaos_server/HistLogger.cpp) | `eventlog` : `page` négative ou au-delà de `total_page` — refus **asynchrone**, formulé par `HistLogger` |
-| `per_page is out of range` | [JsonApi.cpp:2337](../src/bin/calaos_server/JsonApi.cpp) | `eventlog` : `per_page` ≤ 0 (T3.19) — refus **synchrone**, la base n'est jamais atteinte |
+| `per_page is out of range` | [JsonApi.cpp:2351](../src/bin/calaos_server/JsonApi.cpp) | `eventlog` : `per_page` ≤ 0 (T3.19) — refus **synchrone**, la base n'est jamais atteinte |
 | `no music database` | [JsonApi.cpp:983](../src/bin/calaos_server/JsonApi.cpp) | `audio_db` sur un player sans base (T3.19) |
 | `scenario still references missing IOs: <ids>` | [Scenario/AutoScenario.cpp:281](../src/bin/calaos_server/Scenario/AutoScenario.cpp) | `autoscenario reenable` refusé (T3.18) — la seule chaîne d'erreur de l'API à porter une **partie variable** |
 | `scope denied` | [JsonApiHandlerWS.cpp:160](../src/bin/calaos_server/JsonApiHandlerWS.cpp) | message refusé en session `serviceScope` |
@@ -3300,7 +3322,7 @@ Ces comportements sont ceux du code en production. Ils sont documentés ici
 
 `buildQuery()` conditionne tout son travail à `jParam.Exists("id")` puis fait le
 lookup sur `jParam["input_id"]`
-([JsonApi.cpp:801-821](../src/bin/calaos_server/JsonApi.cpp)). Conséquences pour
+([JsonApi.cpp:802-822](../src/bin/calaos_server/JsonApi.cpp)). Conséquences pour
 un client :
 
 - envoyer seulement `input_id` → `Exists("id")` est faux → réponse `{}` ;
@@ -3313,12 +3335,12 @@ un client :
 
 `audioGetDbStats()` ajoute `audio_action: "get_stats"` aux params du player
 **et renvoie ces params**, donc le client le voit
-([JsonApi.cpp:1181-1186](../src/bin/calaos_server/JsonApi.cpp)) — c'est visible
+([JsonApi.cpp:1195-1200](../src/bin/calaos_server/JsonApi.cpp)) — c'est visible
 dans le golden `t317b_http_audio_db_get_stats.json`. Mais
 `audioGetPlaylistSize()` et `audioGetTime()` ajoutent `audio_action` aux params
 du player puis construisent un **nouveau** `Params` pour la réponse : le champ
 n'atteint jamais le client
-([JsonApi.cpp:1203-1209, 1064-1070](../src/bin/calaos_server/JsonApi.cpp)),
+([JsonApi.cpp:1217-1223, 1064-1070](../src/bin/calaos_server/JsonApi.cpp)),
 confirmé par `t317b_http_audio_get_playlist_size.json` et
 `t317b_http_audio_get_time.json`. Un client ne peut donc pas se fier à
 `audio_action` pour corréler une réponse à sa requête : il faut utiliser
@@ -3328,7 +3350,7 @@ confirmé par `t317b_http_audio_get_playlist_size.json` et
 
 `processDbResult()` recopie **tous** les `Params` renvoyés par la base dans
 `items`, y compris celui qui porte la clé `count`
-([JsonApi.cpp:1293-1315](../src/bin/calaos_server/JsonApi.cpp)). Ce `Params`
+([JsonApi.cpp:1307-1329](../src/bin/calaos_server/JsonApi.cpp)). Ce `Params`
 n'est pas retiré : il apparaît dans `items` comme une pseudo-ligne
 `{"count":"N"}`. Sa position dépend du backend — le parseur SqueezeboxDB traite
 le token `count:` comme un séparateur d'enregistrement
@@ -3377,7 +3399,7 @@ seul `Squeezebox` l'initialise
 Roon, celui de la configuration de référence, n'en a pas. Les 16 builders
 `audio_db` déréférençaient ce pointeur sans test : la commande **arrêtait net le
 serveur**. Depuis T3.19 les 16 passent par une garde commune,
-`audioDbUnavailable()` ([JsonApi.cpp:1139-1148](../src/bin/calaos_server/JsonApi.cpp)),
+`audioDbUnavailable()` ([JsonApi.cpp:1153-1162](../src/bin/calaos_server/JsonApi.cpp)),
 et répondent (capturé, `tests/core/golden/t319_http_audio_db_no_database.json`,
 **intégral**) :
 

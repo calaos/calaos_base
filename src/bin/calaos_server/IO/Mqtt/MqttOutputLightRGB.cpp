@@ -51,6 +51,21 @@ MqttOutputLightRGB::MqttOutputLightRGB(Params &p):
                                   "Without it, a black color is published."),
                     IODoc::TYPE_STRING, false);
 
+    MqttCtrl::colorTempDoc(ioDoc);
+    ioDoc->paramAdd("path_color_mode", _("Path of the color mode in the received message. With zigbee2mqtt, "
+                                         "`color_temp` means the light shows a white temperature, `hs` or `xy` a color. Default: color_mode"),
+                    IODoc::TYPE_STRING, false, "color_mode");
+
+    if (p.Exists("path_color_temp"))
+    {
+        int minK, maxK;
+        MqttCtrl::colorTempRange(p, minK, maxK);
+        enableColorTemp(minK, maxK, false);
+    }
+
+    if (p.Exists("path_color_temp") && !p.Exists("path_state"))
+        cWarningDom("mqtt") << p["id"] << ": no path_state, a white colour temperature cannot tell on from off";
+
     subscribeTopicSub([this]() { readValue(); });
 
     cInfoDom("output") << "MqttOutputLightRGB::MqttOutputLightRGB()";
@@ -72,18 +87,55 @@ void MqttOutputLightRGB::report(const ColorValue &c, bool s)
         emitChange();
 }
 
+bool MqttOutputLightRGB::readColorTemp()
+{
+    if (!hasColorTemp())
+        return false;
+
+    const Params &params = get_params();
+    bool changed = false;
+    bool err;
+    int kelvin = ctrl->getValueColorTemp(params, err);
+    if (!err)
+        changed |= updateColorTemp(kelvin);
+
+    MqttCtrl::ColorMode mode = ctrl->getValueColorMode(params);
+    if (mode != MqttCtrl::ColorMode::Unknown)
+        changed |= updateColorMode(mode == MqttCtrl::ColorMode::Temp);
+
+    return changed;
+}
+
+void MqttOutputLightRGB::reportWithColorTemp(const ColorValue &c, bool s, bool ctChanged)
+{
+    //In temp mode the x/y of the payload is only an approximation of the white
+    ColorValue shown = c;
+    if (s && isColorTempMode() && isColorTempKnown())
+        shown = ColorValue::fromKelvin(getColorTemp());
+
+    const bool emits = s != state || shown != color || !hasReported || s != reportedState || shown != reportedColor;
+    report(shown, s);
+
+    if (ctChanged && !emits)
+    {
+        EmitSignalIO();
+        emitChange();
+    }
+}
+
 void MqttOutputLightRGB::readValue()
 {
     const Params &params = get_params();
     bool err;
 
     const DeviceState st = readDeviceState();
+    const bool ctChanged = readColorTemp();
 
     if (st == DeviceState::Off)
     {
         //A device keeps its color while off: it must not make it look lit
         deviceOn = false;
-        report(color, false);
+        reportWithColorTemp(color, false, ctChanged);
         return;
     }
 
@@ -93,7 +145,7 @@ void MqttOutputLightRGB::readValue()
         ColorValue c = ctrl->getValueColor(params, err);
         auto [newColor, newState] = stateFromState(err ? color : c, color);
         deviceOn = true;
-        report(newColor, newState);
+        reportWithColorTemp(newColor, newState, ctChanged);
         return;
     }
 
@@ -104,7 +156,7 @@ void MqttOutputLightRGB::readValue()
 
     auto [newColor, newState] = stateFromColor(c, color);
     deviceOn = newState;
-    report(newColor, newState);
+    reportWithColorTemp(newColor, newState, ctChanged);
 }
 
 void MqttOutputLightRGB::setColorReal(const ColorValue &c, bool _state)
@@ -125,4 +177,14 @@ void MqttOutputLightRGB::setColorReal(const ColorValue &c, bool _state)
         publishDataParam("data_on");
     deviceOn = true;
     ctrl->setValueColor(params, c);
+}
+
+bool MqttOutputLightRGB::set_ct_real(int kelvin)
+{
+    //A white temperature lights the lamp, it is never sent with a color
+    if (!deviceOn)
+        publishDataParam("data_on");
+    deviceOn = true;
+    ctrl->setValueColorTemp(get_params(), kelvin);
+    return true;
 }

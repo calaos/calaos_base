@@ -24,11 +24,12 @@
 #include "Calaos.h"
 #include "IOBase.h"
 #include "Timer.h"
+#include "ColorTempSupport.h"
 
 namespace Calaos
 {
 
-class OutputLightDimmer : public IOBase
+class OutputLightDimmer: public IOBase, public ColorTempSupport
 {
 protected:
     int value;
@@ -71,6 +72,8 @@ protected:
     virtual bool set_value_real(int val) = 0;
     virtual bool set_dim_up_real(int percent);
     virtual bool set_dim_down_real(int percent);
+    //Only lights that enabled colour temperature can receive set_ct
+    virtual bool set_ct_real(int) { return false; }
 
 public:
     OutputLightDimmer(Params &p);

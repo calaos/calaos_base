@@ -20,7 +20,7 @@ Le sous-système audio couvre **deux familles qui n'ont pas la même nature** :
 `audioCache` que les IOs de `gui_type == "audio_player"`
 (dérivé, [ListeRoom.cpp:95-97](../src/bin/calaos_server/ListeRoom.cpp)), et c'est ce cache que
 `buildJsonAudio()` parcourt
-(dérivé, [JsonApi.cpp:395](../src/bin/calaos_server/JsonApi.cpp)). Un ampli est un IO ordinaire
+(dérivé, [JsonApi.cpp:396](../src/bin/calaos_server/JsonApi.cpp)). Un ampli est un IO ordinaire
 de la pièce ; il n'est **rattaché** à un lecteur que par le paramètre `amp` de celui-ci
 (voir plus bas).
 
@@ -320,7 +320,7 @@ l'écran Médiathèque sur un lecteur Roon suffisait à faire tomber le serveur.
 La garde, appelée **juste avant le déréférencement** dans les seize builders :
 
 ```cpp
-// (dérivé, JsonApi.cpp:1139-1148, intégral)
+// (dérivé, JsonApi.cpp:1153-1162, intégral)
 bool JsonApi::audioDbUnavailable(AudioPlayer *player,
                                  const std::function<void(json_t *)> &result_lambda)
 {
@@ -337,7 +337,7 @@ bool JsonApi::audioDbUnavailable(AudioPlayer *player,
 seulement **publiée** dans `get_home` ; la précondition du déréférencement est
 `database != nullptr`. Les deux ne coïncident qu'accidentellement aujourd'hui, et les deux sens
 de l'écart sont épinglés par les tests
-(dérivé, [JsonApi.cpp:1111-1119](../src/bin/calaos_server/JsonApi.cpp),
+(dérivé, [JsonApi.cpp:1125-1133](../src/bin/calaos_server/JsonApi.cpp),
 [tests/core/JsonApiInputGuards_test.cpp](../tests/core/JsonApiInputGuards_test.cpp)).
 
 La réponse **réutilise le vocabulaire d'erreur existant**, aucune forme nouvelle n'est
@@ -618,10 +618,10 @@ décrit dans [08_http_api.md](08_http_api.md).
 `buildJsonAudio()` rend, pour chaque lecteur du cache audio : `id`, `name`, `type`,
 `playlist` (`canPlaylist()`), `database` (`canDatabase()`), et `avr` **si et seulement si** le
 lecteur porte un paramètre `amp`
-(dérivé, [JsonApi.cpp:525-573](../src/bin/calaos_server/JsonApi.cpp)). Les informations
+(dérivé, [JsonApi.cpp:526-574](../src/bin/calaos_server/JsonApi.cpp)). Les informations
 détaillées (titre, volume, position) ne sont **délibérément pas** demandées ici, pour ne pas
 retarder `get_home` par un aller-retour vers chaque lecteur : elles s'obtiennent par `get_state`
-(dérivé, [JsonApi.cpp:566-568](../src/bin/calaos_server/JsonApi.cpp)).
+(dérivé, [JsonApi.cpp:567-569](../src/bin/calaos_server/JsonApi.cpp)).
 
 ### Plus de plantage sur déconnexion en cours de requête (T3.17a/b/c)
 

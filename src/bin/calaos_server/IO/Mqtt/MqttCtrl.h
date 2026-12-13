@@ -99,6 +99,20 @@ public:
     void setValueInt(const Params &params, int val, string dataParam = "data");
     void setValueColor(const Params &params, ColorValue val);
 
+    //Colour temperature: the IO speaks kelvin, the broker mired unless
+    //color_temp_unit is kelvin. The range is returned in kelvin.
+    static void colorTempDoc(IODoc *ioDoc);
+    static void colorTempRange(const Params &params, int &minKelvin, int &maxKelvin);
+    void setValueColorTemp(const Params &params, int kelvin);
+    int getValueColorTemp(const Params &params, bool &err);
+    enum class ColorMode
+    {
+        Unknown,
+        Color,
+        Temp,
+    };
+    ColorMode getValueColorMode(const Params &params);
+
     bool topicMatchesSubscription(string subscription, string topic);
 
     //register all special topics that are used to status updates (battery, online, etc.)

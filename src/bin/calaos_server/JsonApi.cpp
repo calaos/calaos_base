@@ -29,6 +29,7 @@
 #include "HistLogger.h"
 #include "Device.h"
 #include "IOChangeHub.h"
+#include "ColorTempSupport.h"
 
 #include <openssl/evp.h>
 #include <openssl/crypto.h>
@@ -954,12 +955,25 @@ void JsonApi::buildJsonIO(IOBase *io, Json &jio, IoProjection projection)
 
     //status_info has never been on the config payload, and it is a nested
     //object: adding it would change what an already shipped screen receives.
+    //The screen only gets the colour temperature bounds here; the current
+    //value and mode travel in remote_ui_io_color_temp and io_changed.
     if (device)
+    {
+        if (auto *ct = dynamic_cast<ColorTempSupport *>(io); ct && ct->hasColorTemp())
+        {
+            jio["color_temp_min"] = ct->getColorTempMin();
+            jio["color_temp_max"] = ct->getColorTempMax();
+        }
         return;
+    }
 
     //The one typed object of an IO item: numbers and booleans are real JSON.
     if (Device *dev = dynamic_cast<Device *>(io))
         jio["device"] = dev->deviceObject();
+
+    //Typed like io_changed (integer kelvins); empty without path_color_temp.
+    if (auto *ct = dynamic_cast<ColorTempSupport *>(io))
+        jio.update(ct->colorTempJson());
 
     //A null Json means "this IO has no status info" - NOT an empty object,
     //which is truthy and would add "status_info":{} to every IO of the API.

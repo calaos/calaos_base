@@ -33,6 +33,10 @@ class MqttOutputLightRGB : public MqttIOBase<OutputLightRGB>
 protected:
     void readValue();
     virtual void setColorReal(const ColorValue &color, bool state) override;
+    virtual bool set_ct_real(int kelvin) override;
+
+    bool readColorTemp();
+    void reportWithColorTemp(const ColorValue &c, bool s, bool ctChanged);
 
     //What the device is known to be doing, to publish data_on only on an off -> on transition
     bool deviceOn = false;

@@ -1,5 +1,7 @@
 #include <json.hpp>
 #include <utility>
+#include <algorithm>
+#include <cmath>
 
 #include "Utils.h"
 #include "IOFactory.h"
@@ -449,6 +451,120 @@ void MqttCtrl::setValueColor(const Params &params, ColorValue val)
     cDebugDom("mqtt") << "Publish " << data << " on topic" << topic;
 
     publishTopic(topic, data);
+}
+
+static bool colorTempInKelvin(const Params &params)
+{
+    return params.Exists("color_temp_unit") && params["color_temp_unit"] == "kelvin";
+}
+
+//Broker bounds, in the broker unit
+static void colorTempBrokerRange(const Params &params, int &lo, int &hi)
+{
+    const bool kelvin = colorTempInKelvin(params);
+    lo = kelvin ? 2000 : 150;
+    hi = kelvin ? 6667 : 500;
+    //A bound <= 0 has no kelvin equivalent: keep the default
+    int v = 0;
+    if (params.Exists("color_temp_min") && Utils::from_string(params["color_temp_min"], v) && v > 0)
+        lo = v;
+    v = 0;
+    if (params.Exists("color_temp_max") && Utils::from_string(params["color_temp_max"], v) && v > 0)
+        hi = v;
+    if (lo > hi)
+        std::swap(lo, hi);
+}
+
+void MqttCtrl::colorTempDoc(IODoc *ioDoc)
+{
+    ioDoc->paramAdd("path_color_temp", _("Path of the colour temperature in the received message, for example `color_temp` with zigbee2mqtt. "
+                                         "Colour temperature support is enabled only when this is set."),
+                    IODoc::TYPE_STRING, false);
+    ioDoc->paramAdd("data_color_temp", _("Payload published to set the colour temperature, for example {\"color_temp\":__##VALUE_COLOR_TEMP##__}. "
+                                         "__##VALUE_COLOR_TEMP##__ is replaced by the value in the unit of color_temp_unit."),
+                    IODoc::TYPE_STRING, false);
+    Params units;
+    units.Add("mired", _("mired"));
+    units.Add("kelvin", _("kelvin"));
+    ioDoc->paramAddList("color_temp_unit", _("Unit of the colour temperature on the broker. Default: mired"), false, units, "mired");
+    ioDoc->paramAdd("color_temp_min", _("Lowest colour temperature accepted by the light, in color_temp_unit. Default: 150 mired, or 2000 kelvin"),
+                    IODoc::TYPE_INT, false);
+    ioDoc->paramAdd("color_temp_max", _("Highest colour temperature accepted by the light, in color_temp_unit. Default: 500 mired, or 6667 kelvin"),
+                    IODoc::TYPE_INT, false);
+}
+
+void MqttCtrl::colorTempRange(const Params &params, int &minKelvin, int &maxKelvin)
+{
+    int lo, hi;
+    colorTempBrokerRange(params, lo, hi);
+    if (colorTempInKelvin(params))
+    {
+        minKelvin = lo;
+        maxKelvin = hi;
+        return;
+    }
+    //A higher mired is a warmer light: the bounds swap
+    minKelvin = ColorValue::miredToKelvin(hi);
+    maxKelvin = ColorValue::miredToKelvin(lo);
+}
+
+void MqttCtrl::setValueColorTemp(const Params &params, int kelvin)
+{
+    if (!params.Exists("data_color_temp"))
+    {
+        cErrorDom("mqtt") << "No data_color_temp provided in configuration IO";
+        return;
+    }
+
+    int lo, hi;
+    colorTempBrokerRange(params, lo, hi);
+    int v = colorTempInKelvin(params) ? kelvin : ColorValue::kelvinToMired(kelvin);
+    v = std::clamp(v, lo, hi);
+
+    string data = params["data_color_temp"];
+    replace_str(data, "__##VALUE_COLOR_TEMP##__", Utils::to_string(v));
+
+    cDebugDom("mqtt") << "Publish " << data << " on topic" << params["topic_pub"];
+    publishTopic(params["topic_pub"], data);
+}
+
+int MqttCtrl::getValueColorTemp(const Params &params, bool &err)
+{
+    const string value = getValue(params, err, "topic_sub", "path_color_temp");
+    if (err)
+        return 0;
+
+    double v = 0;
+    if (!readStatusNumber(value, v) || v <= 0)
+    {
+        err = true;
+        return 0;
+    }
+
+    if (colorTempInKelvin(params))
+        return (int)std::lround(v);
+    return ColorValue::miredToKelvin((int)std::lround(v));
+}
+
+MqttCtrl::ColorMode MqttCtrl::getValueColorMode(const Params &params)
+{
+    if (!params.Exists("topic_sub"))
+        return ColorMode::Unknown;
+
+    const string payload = messages[params["topic_sub"]];
+    if (payload.empty())
+        return ColorMode::Unknown;
+
+    bool err;
+    const string path = params.Exists("path_color_mode") ? params["path_color_mode"] : string("color_mode");
+    const string mode = getValueJson(params, path, payload, err);
+    if (err)
+        return ColorMode::Unknown;
+    if (mode == "color_temp")
+        return ColorMode::Temp;
+    if (mode == "hs" || mode == "xy")
+        return ColorMode::Color;
+    return ColorMode::Unknown;
 }
 
 void MqttCtrl::commonDoc(IODoc *ioDoc)

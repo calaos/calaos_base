@@ -24,11 +24,12 @@
 #include "Calaos.h"
 #include "IOBase.h"
 #include "Timer.h"
+#include "ColorTempSupport.h"
 
 namespace Calaos
 {
 
-class OutputLightRGB : public IOBase
+class OutputLightRGB: public IOBase, public ColorTempSupport
 {
 protected:
     bool state = false;
@@ -54,6 +55,8 @@ protected:
     void stateUpdated(const ColorValue &color, bool state);
 
     virtual void setColorReal(const ColorValue &color, bool state) = 0;
+    //Only lights that enabled colour temperature can receive set_ct
+    virtual bool set_ct_real(int) { return false; }
 
 public:
     OutputLightRGB(Params &p);
