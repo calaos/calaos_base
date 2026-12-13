@@ -7,6 +7,7 @@ import math
 import re
 
 from calaos_mcp import iodoc, safety
+from calaos_mcp.client import CT_FIELDS
 from calaos_mcp.tools._home import (
     device_view, is_writable, iter_ios, iter_visible_ios, program_ios,
     protected_outputs,
@@ -27,14 +28,12 @@ def _normalise_bool(v: str) -> str:
 
 _CT_GUI_TYPES = frozenset({"light_dimmer", "light_rgb"})
 _CT_PRESETS = frozenset({"warm", "neutral", "cold"})
-# Absent on lamps without color temperature support.
-_CT_FIELDS = ("color_temp", "color_temp_min", "color_temp_max", "color_mode")
 _CT_KELVIN = re.compile(r"[0-9]{1,6}")
 
 
 def _ct_field(key: str, raw):
-    # The server sends strings; kelvin fields are relayed as numbers, the mode
-    # as a sanitised string since it comes from the network.
+    # The server emits JSON integers for the kelvin fields; int() guards against
+    # an untrusted network, and anything else is wrapped. The mode is always wrapped.
     if key == "color_mode":
         return safety.wrap_untrusted(raw)
     try:
@@ -166,7 +165,7 @@ async def get_io_state(client, io_id: str) -> dict:
     home = await client.get_home()
     for io, _ in iter_ios(home):
         if io.get("id") == io_id:
-            for key in _CT_FIELDS:
+            for key in CT_FIELDS:
                 if key in io:
                     entry[key] = _ct_field(key, io[key])
             return _with_device(entry, io)

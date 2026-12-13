@@ -517,14 +517,14 @@ def is_writable(io: dict) -> bool:
 Le champ `rw` renvoyé au LLM par `list_ios`, `find_io` et `get_room` est donc le **résultat
 de `is_writable()`**, pas la valeur brute du serveur.
 
-La validation `set_io_state` (S14, `tools/io.py:27-48`) dépend du `var_type` :
+La validation `set_io_state` (S14, `_validate_value` (`tools/io.py`)) dépend du `var_type` :
 
 - `bool` — accepte `true/false/1/0/on/off` (insensible à la casse) et **normalise** vers
   `"true"`/`"false"` ; tout le reste est refusé.
 - `float`, `int`, `double` — doivent parser en nombre **fini** : `inf`, `nan` et `1e999`
   (qui déborde en `inf`) sont refusés explicitement ; `int` exige en plus une valeur entière.
-- `set_ct <kelvin>` et `set_ct warm|neutral|cold` — acceptés, quel que soit le `var_type`,
-  uniquement sur un IO `gui_type` `light_dimmer` ou `light_rgb` (kelvin : entier positif de 6
+- `set_ct <kelvin>` et `set_ct warm|neutral|cold` — acceptés uniquement sur un IO `light_dimmer` ou
+  `light_rgb` (`var_type` `string`) (kelvin : entier positif de 6
   chiffres au plus ; le serveur le ramène dans les bornes de la lampe). Toute autre forme
   commençant par `set_ct` est refusée ;
 - tout autre type — ASCII imprimable et Latin-1 uniquement, **256 caractères maximum**.
@@ -614,7 +614,7 @@ qu'on ne les prenne pas pour des capacités disponibles :
 | S7 | Comparaison du Bearer en temps constant | `auth.py:164` |
 | S8 | Défenses anti HTTP request smuggling dans le proxy | `McpProxyHandler.cpp:61-107` |
 | S11 | Rate-limit par IP (**300 req/min par défaut**, `mcp_rate_limit`) + ban (**20 échecs / 120 s par défaut**, `mcp_ban_failures` / `mcp_ban_seconds`), identité prise sur `X-Forwarded-For` | `auth.py:120-184`, `config.py:86-91` |
-| S14 | Validation stricte des valeurs `set_io_state` selon `var_type` | `tools/io.py:27-48` |
+| S14 | Validation stricte des valeurs `set_io_state` selon `var_type` | `_validate_value` (`tools/io.py`) |
 
 S'y ajoute, côté serveur, le **throttle de login** appliqué à `login_service` comme au login
 utilisateur : backoff par entrée de table doublant à chaque échec, de 1 s à 60 s, table bornée
