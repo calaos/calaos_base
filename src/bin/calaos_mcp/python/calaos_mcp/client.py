@@ -17,6 +17,9 @@ import websockets
 
 from calaos_mcp.config import get_config
 
+# Absent on lamps without color temperature support.
+CT_FIELDS = ("color_temp", "color_temp_min", "color_temp_max", "color_mode")
+
 LOG = logging.getLogger("calaos_mcp.client")
 
 # Actions permitted under the service scope (S2).
@@ -139,6 +142,9 @@ class CalaosClient:
                     item["device"] = data["device"]
                 if "state" in data:
                     item["state"] = data["state"]
+                for key in CT_FIELDS:
+                    if key in data:
+                        item[key] = data[key]
                 return
 
     def _next_id(self) -> str:

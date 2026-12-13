@@ -419,6 +419,11 @@ Deux refus, tous deux journalisés et sans déréférencement :
 
 La valeur appliquée peut être :
 - une **constante** (`"true"`, `"false"`, `"50"`, `"up"`) ;
+- une **commande de température de couleur** sur un IO `light_dimmer` ou `light_rgb` :
+  `set_ct <K>` (kelvin, ramené dans `color_temp_min`/`color_temp_max` de la lampe) ou
+  `set_ct warm|neutral|cold` (2700, 4000 et 6500 K, ramenés dans les mêmes bornes), par exemple
+  `<calaos:output id="id-lampe" val="set_ct 3000"/>`. Sans effet sur une lampe sans CT ; voir
+  `docs/02_io_drivers.md` pour le comportement serveur ;
 - la **valeur courante d'un autre IO**, via `val_var` : la valeur est lue avec
   `get_command_bool()` / `get_command_double()` / `get_command_string()` sur cet IO
   (dérivé, `ActionStd.cpp:128-139`, `:161-170`, `:191-205`). Une source `TBOOL` alimentant une

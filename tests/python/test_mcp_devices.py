@@ -528,3 +528,61 @@ def test_other_events_keep_the_cached_home():
     c._home_cache = None
     c._on_event(event("io_changed", {"id": "light1", "state": "true"}))
     assert c._home_cache is None
+
+
+def _lamp_client(**kw):
+    lamp = item("lamp", gui_type="light_dimmer", var_type="string", rw="true",
+                io_type="output", state="set 50", **kw)
+    return FakeClient({"home": [{"name": "Salon", "type": "salon", "items": [lamp]}]})
+
+
+def test_get_io_state_relays_color_temp_fields():
+    client = _lamp_client(color_temp="3000", color_temp_min="2700",
+                          color_temp_max="6500", color_mode="temp")
+    out = run(io.get_io_state(client, "lamp"))
+    assert out["color_temp"] == 3000
+    assert out["color_temp_min"] == 2700
+    assert out["color_temp_max"] == 6500
+    assert out["color_mode"] == {"untrusted_text": "temp"}
+
+
+def test_get_io_state_relays_integer_color_temp():
+    client = _lamp_client(color_temp=3000, color_temp_min=2700, color_temp_max=6500,
+                          color_mode="temp")
+    out = run(io.get_io_state(client, "lamp"))
+    assert (out["color_temp"], out["color_temp_min"], out["color_temp_max"]) == (3000, 2700, 6500)
+
+
+def test_get_io_state_wraps_a_non_numeric_color_temp():
+    out = run(io.get_io_state(_lamp_client(color_temp="warm<x>"), "lamp"))
+    assert set(out["color_temp"]) == {"untrusted_text"}
+
+
+def test_an_io_changed_updates_the_color_temp_seen_by_get_io_state():
+    c = CalaosClient()
+    c._home_cache = _lamp_client(color_temp=3000, color_mode="white").home
+
+    async def get_home(force=False):
+        return c._home_cache
+
+    async def get_state(ids):
+        return {i: "set 50" for i in ids}
+
+    c.get_home, c.get_state = get_home, get_state
+    c._on_event(event("io_changed", {"id": "lamp", "state": "set 50",
+                                     "color_temp": 2700, "color_mode": "temp"}))
+    out = run(io.get_io_state(c, "lamp"))
+    assert out["color_temp"] == 2700
+    assert out["color_mode"] == {"untrusted_text": "temp"}
+
+
+def test_get_io_state_omits_color_temp_when_absent():
+    out = run(io.get_io_state(_lamp_client(), "lamp"))
+    assert not any(k.startswith("color_") for k in out)
+
+
+def test_set_io_state_forwards_set_ct():
+    client = _lamp_client()
+    out = run(io.set_io_state(client, "lamp", "set_ct warm"))
+    assert client.sent == [("lamp", "set_ct warm")]
+    assert out["value_sent"] == "set_ct warm"

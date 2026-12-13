@@ -424,6 +424,14 @@ calaos:setIOValue("id-gradateur", dim)
 return true
 ```
 
+Une chaîne est transmise telle quelle : sur un IO `light_dimmer` ou `light_rgb`, la température
+de couleur se règle avec l'action `set_ct` (kelvin, ou `warm`, `neutral`, `cold`) :
+
+```lua
+calaos:setIOValue("id-lampe", "set_ct 3000")
+calaos:setIOValue("id-lampe", "set_ct warm")
+```
+
 ⚠️ Le `return true` final n'est pas décoratif : un script qui ne renvoie pas de booléen est traité
 comme une **erreur** (voir *Contrat de retour* ci-dessus).
 
