@@ -611,6 +611,37 @@ TEST_F(MqttDimmerTest, AColorTempOnlyMessageIsRead)
     });
 }
 
+TEST_F(MqttDimmerTest, SetCtPresetsAndOutOfRangeValuesAreClamped)
+{
+    //3333..5000 K: warm and cold fall outside, neutral inside
+    Params p = z2mCt("d_presets");
+    p.Add("color_temp_min", "200");
+    p.Add("color_temp_max", "300");
+    IOBase *o = make("d_presets", p);
+    ASSERT_NE(nullptr, dimmer(o));
+    EXPECT_EQ(3333, dimmer(o)->getColorTempMin());
+    EXPECT_EQ(5000, dimmer(o)->getColorTempMax());
+    drain();
+
+    const std::pair<const char *, const char *> cases[] = {
+        { "warm", "300" }, { "neutral", "250" }, { "cold", "200" }, { "1000", "300" }, { "10000", "200" }, { "3500", "286" }
+    };
+    for (const auto &[arg, mired]: cases)
+    {
+        o->set_value(std::string("set_ct ") + arg);
+        Params pub;
+        ASSERT_TRUE(nextPublish(pub)) << arg;
+        EXPECT_EQ(std::string("{\"color_temp\":") + mired + "}", pub["payload"]) << arg;
+    }
+
+    for (const char *arg: { "hot", "1234567", "-100" })
+    {
+        EXPECT_FALSE(o->set_value(std::string("set_ct ") + arg)) << arg;
+        Params pub;
+        EXPECT_FALSE(nextPublish(pub, 200)) << arg << " " << pub["payload"];
+    }
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

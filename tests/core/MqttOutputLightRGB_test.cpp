@@ -38,6 +38,7 @@
 #include <cstring>
 #include <vector>
 #include <string>
+#include <functional>
 
 #include "CalaosCoreFixture.h"
 #include "ExternProc.h"
@@ -45,6 +46,7 @@
 #include "MqttBrokersList.h"
 #include "MqttCtrl.h"
 #include "EventManager.h"
+#include "JsonApi.h"
 #include "MqttWire.h"
 #include "OutputLightRGB.h"
 
@@ -345,6 +347,30 @@ struct ChangeCounter
     }
 };
 
+//Keeps the data of every change event of one IO while alive.
+struct ChangeLog
+{
+    std::vector<Json> events;
+    sigc::connection c;
+
+    explicit ChangeLog(const std::string &id)
+    {
+        c = EventManager::Instance().newEvent.connect(
+            [this, id](const CalaosEvent &ev)
+            {
+            const Json j = ev.toJson();
+            if (ev.getType() == CalaosEvent::EventIOChanged && j.at("data").value("id", "") == id)
+                events.push_back(j.at("data"));
+        });
+    }
+    ~ChangeLog() { c.disconnect(); }
+
+    void settleUntil(const std::function<bool()> &done)
+    {
+        ExternProcSpawn::runLoopUntil(done, 2000);
+    }
+};
+
 TEST_F(MqttRGBTest, ACommandIsAnnouncedWhenTheDeviceEchoesIt)
 {
     IOBase *o = make("r_echo", z2m("r_echo", true));
@@ -620,24 +646,138 @@ TEST_F(MqttRGBTest, AColorTempChangeWhileOffIsAnnounced)
 {
     IOBase *o = make("r_ctoff", z2mCt("r_ctoff"));
     ASSERT_NE(nullptr, rgb(o));
-    says("r_ctoff", msg("OFF", kRed), o, false);
 
-    int changes = 0;
-    sigc::connection c = EventManager::Instance().newEvent.connect([&](const CalaosEvent &ev)
-                                                                   {
-        const Json j = ev.toJson();
-        if (ev.getType() == CalaosEvent::EventIOChanged && j.at("data").value("id", "") == "r_ctoff")
-            changes++;
-    });
+    ChangeLog log("r_ctoff");
+    says("r_ctoff", msg("OFF", kRed), o, false);
+    //Still off with the same color: only the temperature can announce this one.
     brokerSays("t/r_ctoff", "{\"state\":\"OFF\",\"color_mode\":\"color_temp\",\"color_temp\":370}",
                [&]()
                {
-        return rgb(o)->getColorTemp() == 2703 && changes >= 1;
+        return rgb(o)->getColorTemp() == 2703;
     });
-    c.disconnect();
-    EXPECT_GE(changes, 1);
     EXPECT_FALSE(o->get_value_bool());
     EXPECT_TRUE(rgb(o)->isColorTempMode());
+
+    //Events are emitted in message order: once the witness ON is announced,
+    //the off temperature change before it would already be counted.
+    says("r_ctoff", msg("ON", kRed), o, true);
+    log.settleUntil([&]()
+                    {
+        return !log.events.empty() && log.events.back().value("state", "") != "0";
+    });
+    ASSERT_EQ(3u, log.events.size());
+    const Json &ct = log.events[1];
+    EXPECT_EQ("0", ct.value("state", ""));
+    EXPECT_EQ(Json(2703), ct.value("color_temp", Json()));
+    EXPECT_EQ(Json("temp"), ct.value("color_mode", Json()));
+}
+
+TEST_F(MqttRGBTest, TheChangeEventCarriesTheColorTempAsIntegers)
+{
+    IOBase *o = make("r_ctev", z2mCt("r_ctev"));
+    ASSERT_NE(nullptr, rgb(o));
+
+    ChangeLog log("r_ctev");
+    says("r_ctev", kCtMsg, o, true);
+    log.settleUntil([&]()
+                    {
+        return !log.events.empty();
+    });
+    ASSERT_FALSE(log.events.empty());
+    const Json &d = log.events.back();
+    EXPECT_EQ(Json(4000), d.value("color_temp", Json()));
+    EXPECT_EQ(Json(2000), d.value("color_temp_min", Json()));
+    EXPECT_EQ(Json(6667), d.value("color_temp_max", Json()));
+    EXPECT_EQ(Json("temp"), d.value("color_mode", Json()));
+    EXPECT_EQ(Json(o->get_value_string()), d.value("state", Json()));
+}
+
+TEST_F(MqttRGBTest, TheChangeEventHasNoColorTempWithoutItsPath)
+{
+    IOBase *o = make("r_noctev", z2m("r_noctev", true));
+    ASSERT_NE(nullptr, o);
+
+    ChangeLog log("r_noctev");
+    says("r_noctev", msg("ON", kRed), o, true);
+    log.settleUntil([&]()
+                    {
+        return !log.events.empty();
+    });
+    ASSERT_FALSE(log.events.empty());
+    for (const char *k: { "color_temp", "color_temp_min", "color_temp_max", "color_mode" })
+        EXPECT_FALSE(log.events.back().contains(k)) << k;
+}
+
+TEST_F(MqttRGBTest, TheApiItemCarriesTheColorTempAsIntegers)
+{
+    IOBase *o = make("r_ctapi", z2mCt("r_ctapi"));
+    ASSERT_NE(nullptr, rgb(o));
+
+    JsonApi api;
+    Json before;
+    api.buildJsonIO(o, before);
+    //Unknown until the light reports it, the range and mode are known already
+    EXPECT_FALSE(before.contains("color_temp"));
+    EXPECT_EQ(Json(2000), before.value("color_temp_min", Json()));
+    EXPECT_EQ(Json(6667), before.value("color_temp_max", Json()));
+    EXPECT_EQ(Json("color"), before.value("color_mode", Json()));
+
+    says("r_ctapi", kCtMsg, o, true);
+    Json jio;
+    api.buildJsonIO(o, jio);
+    EXPECT_EQ(Json(4000), jio.value("color_temp", Json()));
+    EXPECT_EQ(Json("temp"), jio.value("color_mode", Json()));
+    EXPECT_EQ(Json("r_ctapi"), jio.value("id", Json()));
+
+    //The screen config payload is a separate contract, left untouched
+    Json dev;
+    api.buildJsonIO(o, dev, JsonApi::IoProjection::DeviceConfig);
+    EXPECT_FALSE(dev.contains("color_temp_min"));
+}
+
+TEST_F(MqttRGBTest, TheApiItemHasNoColorTempWithoutItsPath)
+{
+    IOBase *o = make("r_noctapi", z2m("r_noctapi", true));
+    ASSERT_NE(nullptr, o);
+    says("r_noctapi", msg("ON", kRed), o, true);
+
+    JsonApi api;
+    Json jio;
+    api.buildJsonIO(o, jio);
+    EXPECT_EQ(Json("r_noctapi"), jio.value("id", Json()));
+    for (const char *k: { "color_temp", "color_temp_min", "color_temp_max", "color_mode" })
+        EXPECT_FALSE(jio.contains(k)) << k;
+}
+
+TEST_F(MqttRGBTest, SetCtPresetsAndOutOfRangeValuesAreClamped)
+{
+    //3333..5000 K: warm and cold fall outside, neutral inside
+    Params p = z2mCt("r_presets");
+    p.Add("color_temp_min", "200");
+    p.Add("color_temp_max", "300");
+    IOBase *o = make("r_presets", p);
+    ASSERT_NE(nullptr, rgb(o));
+    EXPECT_EQ(3333, rgb(o)->getColorTempMin());
+    EXPECT_EQ(5000, rgb(o)->getColorTempMax());
+    says("r_presets", msg("ON", kRed), o, true);
+
+    const std::pair<const char *, const char *> cases[] = {
+        { "warm", "300" }, { "neutral", "250" }, { "cold", "200" }, { "1000", "300" }, { "10000", "200" }, { "3500", "286" }
+    };
+    for (const auto &[arg, mired]: cases)
+    {
+        o->set_value(std::string("set_ct ") + arg);
+        Params pub;
+        ASSERT_TRUE(nextPublish(pub)) << arg;
+        EXPECT_EQ(std::string("{\"color_temp\":") + mired + "}", pub["payload"]) << arg;
+    }
+
+    for (const char *arg: { "hot", "1234567", "-100" })
+    {
+        EXPECT_FALSE(o->set_value(std::string("set_ct ") + arg)) << arg;
+        Params pub;
+        EXPECT_FALSE(nextPublish(pub, 200)) << arg << " " << pub["payload"];
+    }
 }
 
 TEST_F(MqttRGBTest, ABadColorTempConfigOrPayloadIsTolerated)

@@ -29,6 +29,7 @@
 #include "HistLogger.h"
 #include "Device.h"
 #include "IOChangeHub.h"
+#include "ColorTempSupport.h"
 
 #include <openssl/evp.h>
 #include <openssl/crypto.h>
@@ -960,6 +961,10 @@ void JsonApi::buildJsonIO(IOBase *io, Json &jio, IoProjection projection)
     //The one typed object of an IO item: numbers and booleans are real JSON.
     if (Device *dev = dynamic_cast<Device *>(io))
         jio["device"] = dev->deviceObject();
+
+    //Typed like io_changed (integer kelvins); empty without path_color_temp.
+    if (auto *ct = dynamic_cast<ColorTempSupport *>(io))
+        jio.update(ct->colorTempJson());
 
     //A null Json means "this IO has no status info" - NOT an empty object,
     //which is truthy and would add "status_info":{} to every IO of the API.
