@@ -597,10 +597,15 @@ jobs:
     name: Debug web dist up to date
     runs-on: ubuntu-latest
     container: node:22-bookworm
+    # npm ci runs third-party install scripts: keep the token read-only and off disk.
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Build data/debug with gulp
         working-directory: data/debug
@@ -611,7 +616,10 @@ jobs:
       - name: Committed dist must match the build
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          if ! git diff --exit-code --stat -- data/debug/dist; then
+          # --porcelain also lists new untracked outputs, which git diff ignores.
+          changes=$(git status --porcelain -- data/debug/dist)
+          if [ -n "$changes" ]; then
+            echo "$changes"
             echo "::error::data/debug/dist is stale. Run 'npm ci && npx gulp build' in data/debug and commit data/debug/dist."
             exit 1
           fi

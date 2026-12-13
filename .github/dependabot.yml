@@ -11,7 +11,8 @@ updates:
   # data/debug is the developer-only debug web page.
   # Its runtime assets are pre-built and committed under data/debug/dist/, so the
   # npm build toolchain (gulp, browser-sync and their transitive dependencies)
-  # never ships: it only runs on a developer machine to regenerate that bundle.
+  # never ships: it regenerates that bundle on a developer machine, and the
+  # debug-dist CI job reruns it to check that the committed dist is up to date.
   # Vulnerabilities in those devDependencies are not exploitable in any deployed
   # Calaos artifact, and the resulting alert churn is pure noise.
   #
