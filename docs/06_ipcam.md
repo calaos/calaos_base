@@ -258,7 +258,7 @@ pour le site d'appel unique.)
 `buildJsonCameras()` rend **quatre clés par caméra**, et **aucune URL** :
 `id`, `name`, `type` (le type XML), et `ptz` (`"true"` / `"false"`, d'après
 `getCapabilities()["ptz"]`)
-(dérivé, [JsonApi.cpp:459-492](../src/bin/calaos_server/JsonApi.cpp)).
+(dérivé, [JsonApi.cpp:460-493](../src/bin/calaos_server/JsonApi.cpp)).
 
 ```json
 // (capturé, tests/core/golden/ws_get_home.json, extrait — le tableau "cameras")

@@ -115,6 +115,7 @@ calaos_server_SOURCES = \
         IO/AnalogBounds.h                               \
         IO/ClimateBase.cpp                              \
         IO/ClimateBase.h                                \
+        IO/ColorTempSupport.h                           \
         IO/ExternProc.cpp                               \
         IO/ExternProc.h                                 \
         IO/Device.cpp                                   \

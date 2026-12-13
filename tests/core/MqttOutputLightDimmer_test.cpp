@@ -46,6 +46,7 @@
 #include "MqttCtrl.h"
 #include "EventManager.h"
 #include "MqttWire.h"
+#include "OutputLightDimmer.h"
 
 using namespace Calaos;
 using namespace CalaosTest;
@@ -117,7 +118,7 @@ Session &session()
 }
 
 //Next frame the server wrote that is a publish (the config frame is skipped).
-bool nextPublish(Params &out)
+bool nextPublish(Params &out, int timeoutMs = 5000)
 {
     Session &s = session();
     ExternProcMessage frame;
@@ -144,7 +145,7 @@ bool nextPublish(Params &out)
         }
         return false;
     },
-                                  5000);
+                                  timeoutMs);
 
     return got;
 }
@@ -508,6 +509,287 @@ TEST_F(MqttDimmerTest, TheIODocListsTheNewParameters)
     const std::string doc = o->getDoc()->genDocJson().dump();
     for (const char *k: { "path_state", "on_value", "off_value", "data_on", "data_off" })
         EXPECT_NE(std::string::npos, doc.find(std::string("\"") + k + "\"")) << k;
+}
+
+namespace
+{
+
+Params z2mCt(const std::string &n)
+{
+    Params p = z2m(n, true);
+    p.Add("path_color_temp", "color_temp");
+    p.Add("data_color_temp", "{\"color_temp\":__##VALUE_COLOR_TEMP##__}");
+    return p;
+}
+
+OutputLightDimmer *dimmer(IOBase *o)
+{
+    return dynamic_cast<OutputLightDimmer *>(o);
+}
+
+void drain()
+{
+    Params stale;
+    while (nextPublish(stale, 50))
+    {
+    }
+}
+
+} //namespace
+
+TEST_F(MqttDimmerTest, TheIODocListsTheColorTempParameters)
+{
+    IOBase *o = make("d_ctdoc", z2m("d_ctdoc", true));
+    ASSERT_NE(nullptr, dimmer(o));
+    EXPECT_FALSE(dimmer(o)->hasColorTemp());
+
+    const std::string doc = o->getDoc()->genDocJson().dump();
+    for (const char *k: { "path_color_temp", "data_color_temp", "color_temp_unit", "color_temp_min",
+                          "color_temp_max" })
+        EXPECT_NE(std::string::npos, doc.find(std::string("\"") + k + "\"")) << k;
+}
+
+TEST_F(MqttDimmerTest, SetCtPublishesTheClampedMiredAlone)
+{
+    IOBase *o = make("d_setct", z2mCt("d_setct"));
+    ASSERT_NE(nullptr, dimmer(o));
+    ASSERT_TRUE(dimmer(o)->hasColorTemp());
+    EXPECT_TRUE(dimmer(o)->isColorTempMode());
+    EXPECT_EQ(2000, dimmer(o)->getColorTempMin());
+    EXPECT_EQ(6667, dimmer(o)->getColorTempMax());
+    drain();
+
+    //Off: data_on first, in its own message, then the temperature alone
+    o->set_value(std::string("set_ct 2700"));
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("t/d_setct/set", pub["topic"]);
+    EXPECT_EQ("{\"state\": \"ON\"}", pub["payload"]);
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("t/d_setct/set", pub["topic"]);
+    EXPECT_EQ("{\"color_temp\":370}", pub["payload"]);
+    EXPECT_FALSE(nextPublish(pub, 200)) << pub["payload"];
+
+    o->set_value(std::string("set_ct 1000"));
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"color_temp\":500}", pub["payload"]);
+
+    //Real state: the value only changes when the broker echoes it.
+    EXPECT_FALSE(dimmer(o)->isColorTempKnown());
+}
+
+TEST_F(MqttDimmerTest, AColorTempMessageIsReadAndAnnounced)
+{
+    IOBase *o = make("d_ctread", z2mCt("d_ctread"));
+    ASSERT_NE(nullptr, dimmer(o));
+    says("d_ctread", "{\"brightness\":127,\"state\":\"ON\",\"color_temp\":250}", o, "50");
+    EXPECT_EQ(4000, dimmer(o)->getColorTemp());
+
+    int changes = 0;
+    sigc::connection c = EventManager::Instance().newEvent.connect(
+        [&](const CalaosEvent &ev)
+        {
+        const Json j = ev.toJson();
+        if (ev.getType() == CalaosEvent::EventIOChanged && j.at("data").value("id", "") == "d_ctread")
+            changes++;
+    });
+    //Same brightness: only the temperature changed, and it must still be announced.
+    brokerSays("t/d_ctread", "{\"brightness\":127,\"state\":\"ON\",\"color_temp\":370}", [&]()
+               {
+        return dimmer(o)->getColorTemp() == 2703;
+    });
+    c.disconnect();
+    EXPECT_EQ(1, changes);
+    EXPECT_EQ("50", o->get_value_string());
+}
+
+TEST_F(MqttDimmerTest, AColorTempOnlyMessageIsRead)
+{
+    Params p = z2mCt("d_ctonly");
+    p.Add("color_temp_unit", "kelvin");
+    IOBase *o = make("d_ctonly", p);
+    ASSERT_NE(nullptr, dimmer(o));
+    brokerSays("t/d_ctonly", "{\"color_temp\":3000}", [&]()
+               {
+        return dimmer(o)->getColorTemp() == 3000;
+    });
+}
+
+TEST_F(MqttDimmerTest, SetCtPresetsAndOutOfRangeValuesAreClamped)
+{
+    //3333..5000 K: warm and cold fall outside, neutral inside
+    Params p = z2mCt("d_presets");
+    p.Add("color_temp_min", "200");
+    p.Add("color_temp_max", "300");
+    IOBase *o = make("d_presets", p);
+    ASSERT_NE(nullptr, dimmer(o));
+    EXPECT_EQ(3333, dimmer(o)->getColorTempMin());
+    EXPECT_EQ(5000, dimmer(o)->getColorTempMax());
+    says("d_presets", "{\"brightness\":127,\"state\":\"ON\"}", o, "50");
+    drain();
+
+    const std::pair<const char *, const char *> cases[] = {
+        { "warm", "300" }, { "neutral", "250" }, { "cold", "200" }, { "1000", "300" }, { "10000", "200" }, { "3500", "286" }
+    };
+    for (const auto &[arg, mired]: cases)
+    {
+        o->set_value(std::string("set_ct ") + arg);
+        Params pub;
+        ASSERT_TRUE(nextPublish(pub)) << arg;
+        EXPECT_EQ(std::string("{\"color_temp\":") + mired + "}", pub["payload"]) << arg;
+    }
+
+    for (const char *arg: { "hot", "1234567", "-100" })
+    {
+        EXPECT_FALSE(o->set_value(std::string("set_ct ") + arg)) << arg;
+        Params pub;
+        EXPECT_FALSE(nextPublish(pub, 200)) << arg << " " << pub["payload"];
+    }
+}
+
+//A colour temperature light without data_on: it is switched on by its brightness
+Params z2mCtNoDataOn(const std::string &n)
+{
+    Params p = z2m(n, false);
+    p.Add("path_state", "state");
+    p.Add("path_color_temp", "color_temp");
+    p.Add("data_color_temp", "{\"color_temp\":__##VALUE_COLOR_TEMP##__}");
+    return p;
+}
+
+TEST_F(MqttDimmerTest, SetCtOnAnOffDimmerRestoresItsLastLevel)
+{
+    IOBase *o = make("d_ctlast", z2mCtNoDataOn("d_ctlast"));
+    ASSERT_NE(nullptr, dimmer(o));
+    says("d_ctlast", "{\"brightness\":127,\"state\":\"ON\"}", o, "50");
+    says("d_ctlast", "{\"brightness\":127,\"state\":\"OFF\"}", o, "0");
+    drain();
+
+    o->set_value(std::string("set_ct 2700"));
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"brightness\": \"127\"}", pub["payload"]);
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"color_temp\":370}", pub["payload"]);
+    EXPECT_FALSE(nextPublish(pub, 200)) << pub["payload"];
+}
+
+TEST_F(MqttDimmerTest, SetCtOnAnOffDimmerWithoutKnownLevelGoesToFull)
+{
+    IOBase *o = make("d_ctfull", z2mCtNoDataOn("d_ctfull"));
+    ASSERT_NE(nullptr, dimmer(o));
+    //Switched off while already off: the saved level is 0, which must not be restored
+    says("d_ctfull", "{\"brightness\":0,\"state\":\"OFF\"}", o, "0");
+    o->set_value(std::string("set_state false"));
+    drain();
+
+    o->set_value(std::string("set_ct 4000"));
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"brightness\": \"254\"}", pub["payload"]);
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"color_temp\":250}", pub["payload"]);
+    EXPECT_FALSE(nextPublish(pub, 200)) << pub["payload"];
+}
+
+TEST_F(MqttDimmerTest, SetCtOnANewDimmerGoesToFull)
+{
+    IOBase *o = make("d_ctnew", z2mCtNoDataOn("d_ctnew"));
+    ASSERT_NE(nullptr, dimmer(o));
+    drain();
+
+    o->set_value(std::string("set_ct 4000"));
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"brightness\": \"254\"}", pub["payload"]);
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"color_temp\":250}", pub["payload"]);
+}
+
+TEST_F(MqttDimmerTest, SetCtOnALitDimmerSendsTheTemperatureOnly)
+{
+    IOBase *o = make("d_ctlit", z2mCtNoDataOn("d_ctlit"));
+    ASSERT_NE(nullptr, dimmer(o));
+    says("d_ctlit", "{\"brightness\":127,\"state\":\"ON\"}", o, "50");
+    drain();
+
+    o->set_value(std::string("set_ct 2700"));
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("{\"color_temp\":370}", pub["payload"]);
+    EXPECT_FALSE(nextPublish(pub, 200)) << pub["payload"];
+}
+
+namespace
+{
+
+template <typename T>
+T *addProbe(const std::string &id, Room *room)
+{
+    Params p = { { "id", id }, { "name", id }, { "type", "Test" }, { "enabled", "true" }, { "visible", "true" } };
+    T *io = new T(p);
+    room->AddIO(io);
+    ListeRoom::Instance().addIOHash(io);
+    return io;
+}
+
+//A dimmer with colour temperature but no driver support for set_ct
+class NoCtDimmer: public OutputLightDimmer
+{
+public:
+    NoCtDimmer(Params &p):
+        OutputLightDimmer(p)
+    {
+        enableColorTemp(2000, 6500, true);
+    }
+
+protected:
+    bool set_value_real(int) override { return true; }
+};
+
+//A dimmer without real state: the base class records set_ct itself
+class OptimisticCtDimmer: public OutputLightDimmer
+{
+public:
+    int sent = 0;
+
+    OptimisticCtDimmer(Params &p):
+        OutputLightDimmer(p)
+    {
+        enableColorTemp(2000, 6500, true);
+    }
+
+protected:
+    bool set_value_real(int) override { return true; }
+    bool set_ct_real(int kelvin) override
+    {
+        sent = kelvin;
+        return true;
+    }
+};
+
+} //namespace
+
+TEST_F(MqttDimmerTest, SetCtIsRefusedWhenTheDriverCannotSendIt)
+{
+    NoCtDimmer *o = addProbe<NoCtDimmer>("d_probe_noct", firstRoom());
+    ASSERT_TRUE(o->hasColorTemp());
+    EXPECT_FALSE(o->set_value(std::string("set_ct 3000")));
+    EXPECT_FALSE(o->isColorTempKnown());
+}
+
+TEST_F(MqttDimmerTest, WithoutRealStateSetCtIsRecordedAtOnce)
+{
+    OptimisticCtDimmer *o = addProbe<OptimisticCtDimmer>("d_probe_opt", firstRoom());
+
+    EXPECT_TRUE(o->set_value(std::string("set_ct 3000")));
+    EXPECT_EQ(3000, o->sent);
+    EXPECT_TRUE(o->isColorTempKnown());
+    EXPECT_EQ(3000, o->getColorTemp());
+
+    EXPECT_TRUE(o->set_value(std::string("set_ct 1000")));
+    EXPECT_EQ(2000, o->sent);
+    EXPECT_EQ(2000, o->getColorTemp());
 }
 
 int main(int argc, char **argv)

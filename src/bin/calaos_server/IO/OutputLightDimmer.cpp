@@ -51,6 +51,8 @@ OutputLightDimmer::OutputLightDimmer(Params &p):
     ioDoc->actionAdd("down 5", _("Decrease intensity by X percent"));
     ioDoc->actionAdd("hold press", _("Dynamically change light intensity when holding a switch (press action)"));
     ioDoc->actionAdd("hold stop", _("Dynamically change light intensity when holding a switch (stop action)"));
+    ioDoc->actionAdd("set_ct 2700", _("Set the colour temperature in kelvin, clamped to the range of the light. Only for lights with colour temperature support"));
+    ioDoc->actionAdd("set_ct warm", _("Set the colour temperature to a preset: warm (2700 K), neutral (4000 K) or cold (6500 K)"));
 
     set_param("gui_type", "light_dimmer");
 
@@ -250,6 +252,17 @@ bool OutputLightDimmer::set_value(std::string val)
             value = percent;
         }
     }
+    else if (Utils::strStartsWith(val, "set_ct "))
+    {
+        int kelvin;
+        if (!hasColorTemp() || !parseColorTempCommand(val.substr(7), kelvin))
+            return false;
+        kelvin = clampColorTemp(kelvin);
+        if (!set_ct_real(kelvin))
+            return false;
+        if (!useRealState)
+            updateColorTemp(kelvin);
+    }
     else
         return false;
 
@@ -307,6 +320,12 @@ bool OutputLightDimmer::set_off_real()
 
 void OutputLightDimmer::emitChange()
 {
+    if (hasColorTemp())
+    {
+        EventManager::createWithObjects(CalaosEvent::EventIOChanged, get_param("id"),
+                                        { { "state", get_value_string() } }, colorTempJson());
+        return;
+    }
     EventManager::create(CalaosEvent::EventIOChanged,
                          { { "id", get_param("id") },
                            { "state", get_value_string() } });

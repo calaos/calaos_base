@@ -9,7 +9,7 @@ docs/00_overview.md	1	IOBase.cpp:83-107	2330806c96f0	namespace { //U+XXXX rather
 docs/00_overview.md	1	ListeRoom.cpp:497	60ba4b2daa4e	{
 docs/00_overview.md	1	configure.ac:44	eb339d81e788	AX_CXX_COMPILE_STDCXX_20([noext],[mandatory])
 docs/00_overview.md	1	configure.ac:51-56	24393b4ab676	requirements_calaos_common="libuv >= 1.19.0 sigc++-2.0 >= 2.
-docs/00_overview.md	1	src/bin/calaos_server/Makefile.am:420-559	b059ce86619a	bin_PROGRAMS += calaos_script calaos_script_SOURCES = \ LuaS
+docs/00_overview.md	1	src/bin/calaos_server/Makefile.am:421-560	b059ce86619a	bin_PROGRAMS += calaos_script calaos_script_SOURCES = \ LuaS
 docs/00_overview.md	1	src/bin/calaos_server/main.cpp:112-204	722890601f1a	char *confdir = argvOptionParam(argv, argv + argc, "--config
 docs/00_overview.md	1	src/lib/ConfigStore.cpp:60	2ba3710c60f2	static const char* ENV_CONFIG = "CALAOS_CONFIG";
 docs/01_core_data_model.md	1	CalaosConfig.cpp:388-416	e80809b0bee0	pugi::xml_document document; XmlLoadResult xmlres = loadXmlD
@@ -27,8 +27,8 @@ docs/01_core_data_model.md	1	IOBase.cpp:67-81	fa6c9d673afa	//Documentation throw
 docs/01_core_data_model.md	1	IOBase.h:108-204	3b633f4c787d	virtual map<string, string> get_all_values_string() { map<st
 docs/01_core_data_model.md	1	IOBase.h:240-250	4f857ba19510	void setStatusInfo(StatusType type, double value); void setS
 docs/01_core_data_model.md	1	IOBase.h:41-65	60bce273ecfc	enum class StatusConnected { STATUS_NONE = 0, STATUS_DISCONN
-docs/01_core_data_model.md	1	JsonApi.cpp:275	3fa97fd8f89f	return false;
-docs/01_core_data_model.md	1	JsonApi.cpp:319-324	12d31a2b2264	return false; } return true; }
+docs/01_core_data_model.md	1	JsonApi.cpp:276	3fa97fd8f89f	return false;
+docs/01_core_data_model.md	1	JsonApi.cpp:320-325	12d31a2b2264	return false; } return true; }
 docs/01_core_data_model.md	1	ListeRoom.cpp:235-243	ff22b5d848fc	{ //Non-owning observation, the room keeps the ownership. IO
 docs/01_core_data_model.md	1	ListeRoom.cpp:409-433	8497a03a4133	if (uid.empty()) continue; if (claimed.insert(uid).second) c
 docs/01_core_data_model.md	1	ListeRoom.cpp:511-551	449dd5651c1b	std::error_code ec; std::filesystem::remove(path, ec); const
@@ -92,12 +92,12 @@ docs/02_io_drivers.md	1	IO/Klf200/Klf200OutputShutterSmart.cpp:105-115	d252e797e
 docs/02_io_drivers.md	1	IO/Klf200/Klf200OutputShutterSmart.cpp:29	3f7b2d707ed5	REGISTER_IO(Klf200OutputShutterSmart)
 docs/02_io_drivers.md	1	IO/LAN/PingInputSwitch.cpp:28	8e68355110f5	REGISTER_IO(PingInputSwitch)
 docs/02_io_drivers.md	1	IO/LAN/WOLOutputBool.cpp:27	20b4e1e44344	REGISTER_IO(WOLOutputBool)
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:159	da39a3ee5e6b	
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:207-250	a1fc936d3769	cWarningDom("mqtt") << "Error parsing mqtt payload (" << pay
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:28-29	4c24e482cc21	* message - the channel ReolinkCtrl already uses for its cam
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:413	c2b7df6201fd	}
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:482-492	a78684886a0e	ioDoc->paramAdd("uptime_expr", _("If the uptime value is not
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:494-517	674bda8c425e	// Does a topic match a subscription? bool MqttCtrl::topicMa
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:161	da39a3ee5e6b	
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:209-252	a1fc936d3769	cWarningDom("mqtt") << "Error parsing mqtt payload (" << pay
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:30-31	4c24e482cc21	* message - the channel ReolinkCtrl already uses for its cam
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:415	c2b7df6201fd	}
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:598-608	a78684886a0e	ioDoc->paramAdd("uptime_expr", _("If the uptime value is not
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:610-633	674bda8c425e	// Does a topic match a subscription? bool MqttCtrl::topicMa
 docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.h:54-71	e060596bce36	void publishTopic(const string topic, const string payload);
 docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.h:68-71	693f706b3507	* simply discards the flag. */ string getValueJson(const Par
 docs/02_io_drivers.md	1	IO/Mqtt/MqttExternProc_main.cpp:31	76d49c48f28b	#include "Params.h"
@@ -117,7 +117,7 @@ docs/02_io_drivers.md	1	IO/OneWire/OWTemp.cpp:41-46	21e0fefdb2c7	ioDoc->paramAdd
 docs/02_io_drivers.md	1	IO/OutputAnalog.h:45	41b0fdb89502	* OutputAnalog::WagoReadCallback or ::WagoWriteCallback outs
 docs/02_io_drivers.md	1	IO/OutputFake.cpp:26	69a9484b0f06	REGISTER_IO(OutputFake)
 docs/02_io_drivers.md	1	IO/OutputLight.h:63	a9da2096e030	virtual bool set_value_real(bool val) = 0;
-docs/02_io_drivers.md	1	IO/OutputLightDimmer.h:71	bafb83ffaf54	virtual bool set_value_real(int val) = 0;
+docs/02_io_drivers.md	1	IO/OutputLightDimmer.h:72	bafb83ffaf54	virtual bool set_value_real(int val) = 0;
 docs/02_io_drivers.md	1	IO/OutputShutterSmart.cpp:70-75	5f0cbe592e65	/* Optional, no default: an existing shutter keeps no io_sty
 docs/02_io_drivers.md	1	IO/OutputString.h:39	b3e293bdd566	virtual void set_value_real(string val) = 0;
 docs/02_io_drivers.md	1	IO/RemoteUI/RemoteUI.cpp:102-111	6bd151c9040d	string type = text(widget, "type"); string desc = "widget" +
@@ -478,33 +478,33 @@ docs/04_scenarios.md	1	IO/Scenario.cpp:67-68	50e4ffd1186f	if (!get_params().Exis
 docs/04_scenarios.md	1	IO/Scenario.cpp:74	280358d98179	DELETE_NULL(auto_scenario);
 docs/04_scenarios.md	1	IO/Scenario.h:45-51	466497e2972c	/* THE DEFINITION, and it is the datum. * * Owned, never nul
 docs/04_scenarios.md	1	IO/Scenario.h:88-95	388c421ec7c8	virtual bool get_command_bool() override { return value; } /
-docs/04_scenarios.md	1	JsonApi.cpp:156-159	ac5983efc5e5	inline bool jsonBoolGet(const Json &j, const char *key, bool
-docs/04_scenarios.md	1	JsonApi.cpp:163-177	41486139ebd9	//rather than silently read as zero, which is how a typo bec
-docs/04_scenarios.md	1	JsonApi.cpp:184-197	9e211cd3b5e2	if (!jactions.is_array()) { err = where + ": actions must be
-docs/04_scenarios.md	1	JsonApi.cpp:200-205	54727abd89a6	AutoScenarioDefAction a; a.ioId = jsonStringGet(jact, "io");
-docs/04_scenarios.md	1	JsonApi.cpp:207-212	de789656b79f	/* The id is NOT resolved. An action pointing at an IO that 
-docs/04_scenarios.md	1	JsonApi.cpp:221-322	59c91b05b839	bool parseScenarioPayload(const Json &jdata, ScenarioPayload
-docs/04_scenarios.md	1	JsonApi.cpp:223-227	553404f7ce9a	{ if (!jdata.is_object()) { err = "invalid payload: not an o
-docs/04_scenarios.md	1	JsonApi.cpp:232	6fa60860f934	out.cycle = jsonBoolGet(jdata, "cycle", false);
-docs/04_scenarios.md	1	JsonApi.cpp:234-241	69363d7b5b8f	const string roomName = jsonStringGet(jdata, "room_name"); c
-docs/04_scenarios.md	1	JsonApi.cpp:2383-2390	f8e20253d319	player->get_database()->getYears([=](AudioPlayerData data) {
-docs/04_scenarios.md	1	JsonApi.cpp:2385	60ba4b2daa4e	{
-docs/04_scenarios.md	1	JsonApi.cpp:2403-2408	2db6a7404ac8	string itfrom = jsonStringGet(jdata, "from"); string itcount
-docs/04_scenarios.md	1	JsonApi.cpp:2415-2426	65090d9b990e	if (audioDbUnavailable(player, result_lambda)) return; std::
-docs/04_scenarios.md	1	JsonApi.cpp:2415-2427	9ef54d92b6a9	if (audioDbUnavailable(player, result_lambda)) return; std::
-docs/04_scenarios.md	1	JsonApi.cpp:2492-2498	9fc9a0217e4e	return; std::weak_ptr<bool> alive = apiAlive; player->get_da
-docs/04_scenarios.md	1	JsonApi.cpp:258-262	6557fa0b7b7b	if (!jstep.is_object()) { err = where + " is not an object";
-docs/04_scenarios.md	1	JsonApi.cpp:265-287	8bc252a8fb24	AutoScenarioDefStep step; step.stepId = jsonStringGet(jstep,
-docs/04_scenarios.md	1	JsonApi.cpp:2659-2662	352d22ce8227	* Everything stays a STRING: TimeRange::toParams() fills a P
-docs/04_scenarios.md	1	JsonApi.cpp:2705-2706	8f25f14b4540	* The document is handed down by the dispatch, which parses 
-docs/04_scenarios.md	1	JsonApi.cpp:271-275	183fd3fa223f	} else if (!AutoScenarioDef::isValidStepId(step.stepId)) { e
-docs/04_scenarios.md	1	JsonApi.cpp:283-287	23fc189b07f9	if (!stepIds.insert(step.stepId).second) { err = where + ": 
-docs/04_scenarios.md	1	JsonApi.cpp:2847-2855	9584be23a9dd	//Not left to the next RunEventLoop tick: the state is curre
-docs/04_scenarios.md	1	JsonApi.cpp:2855-2882	be093c77fc41	EventManager::create(CalaosEvent::EventTimeRangeChanged, { {
-docs/04_scenarios.md	1	JsonApi.cpp:2878-2880	fa18a904025f	Json jarr = Json::array(); for (auto it: ListeRoom::Instance
-docs/04_scenarios.md	1	JsonApi.cpp:289-293	cfd4ef5831c4	if (!parseScenarioPause(jsonStringGet(jstep, "pause"), step.
-docs/04_scenarios.md	1	JsonApi.cpp:308-312	325f11b44ce3	{ if (!itFinal->is_object()) { err = "invalid payload: final
-docs/04_scenarios.md	1	JsonApi.cpp:329	6a1c328cdd5c	AutoScenario *autoScenarioOfTimeRange(IOBase *o)
+docs/04_scenarios.md	1	JsonApi.cpp:157-160	ac5983efc5e5	inline bool jsonBoolGet(const Json &j, const char *key, bool
+docs/04_scenarios.md	1	JsonApi.cpp:164-178	41486139ebd9	//rather than silently read as zero, which is how a typo bec
+docs/04_scenarios.md	1	JsonApi.cpp:185-198	9e211cd3b5e2	if (!jactions.is_array()) { err = where + ": actions must be
+docs/04_scenarios.md	1	JsonApi.cpp:201-206	54727abd89a6	AutoScenarioDefAction a; a.ioId = jsonStringGet(jact, "io");
+docs/04_scenarios.md	1	JsonApi.cpp:208-213	de789656b79f	/* The id is NOT resolved. An action pointing at an IO that 
+docs/04_scenarios.md	1	JsonApi.cpp:222-323	59c91b05b839	bool parseScenarioPayload(const Json &jdata, ScenarioPayload
+docs/04_scenarios.md	1	JsonApi.cpp:224-228	553404f7ce9a	{ if (!jdata.is_object()) { err = "invalid payload: not an o
+docs/04_scenarios.md	1	JsonApi.cpp:233	6fa60860f934	out.cycle = jsonBoolGet(jdata, "cycle", false);
+docs/04_scenarios.md	1	JsonApi.cpp:235-242	69363d7b5b8f	const string roomName = jsonStringGet(jdata, "room_name"); c
+docs/04_scenarios.md	1	JsonApi.cpp:2397-2404	f8e20253d319	player->get_database()->getYears([=](AudioPlayerData data) {
+docs/04_scenarios.md	1	JsonApi.cpp:2399	60ba4b2daa4e	{
+docs/04_scenarios.md	1	JsonApi.cpp:2417-2422	2db6a7404ac8	string itfrom = jsonStringGet(jdata, "from"); string itcount
+docs/04_scenarios.md	1	JsonApi.cpp:2429-2440	65090d9b990e	if (audioDbUnavailable(player, result_lambda)) return; std::
+docs/04_scenarios.md	1	JsonApi.cpp:2429-2441	9ef54d92b6a9	if (audioDbUnavailable(player, result_lambda)) return; std::
+docs/04_scenarios.md	1	JsonApi.cpp:2506-2512	9fc9a0217e4e	return; std::weak_ptr<bool> alive = apiAlive; player->get_da
+docs/04_scenarios.md	1	JsonApi.cpp:259-263	6557fa0b7b7b	if (!jstep.is_object()) { err = where + " is not an object";
+docs/04_scenarios.md	1	JsonApi.cpp:266-288	8bc252a8fb24	AutoScenarioDefStep step; step.stepId = jsonStringGet(jstep,
+docs/04_scenarios.md	1	JsonApi.cpp:2673-2676	352d22ce8227	* Everything stays a STRING: TimeRange::toParams() fills a P
+docs/04_scenarios.md	1	JsonApi.cpp:2719-2720	8f25f14b4540	* The document is handed down by the dispatch, which parses 
+docs/04_scenarios.md	1	JsonApi.cpp:272-276	183fd3fa223f	} else if (!AutoScenarioDef::isValidStepId(step.stepId)) { e
+docs/04_scenarios.md	1	JsonApi.cpp:284-288	23fc189b07f9	if (!stepIds.insert(step.stepId).second) { err = where + ": 
+docs/04_scenarios.md	1	JsonApi.cpp:2861-2869	9584be23a9dd	//Not left to the next RunEventLoop tick: the state is curre
+docs/04_scenarios.md	1	JsonApi.cpp:2869-2896	be093c77fc41	EventManager::create(CalaosEvent::EventTimeRangeChanged, { {
+docs/04_scenarios.md	1	JsonApi.cpp:2892-2894	fa18a904025f	Json jarr = Json::array(); for (auto it: ListeRoom::Instance
+docs/04_scenarios.md	1	JsonApi.cpp:290-294	cfd4ef5831c4	if (!parseScenarioPause(jsonStringGet(jstep, "pause"), step.
+docs/04_scenarios.md	1	JsonApi.cpp:309-313	325f11b44ce3	{ if (!itFinal->is_object()) { err = "invalid payload: final
+docs/04_scenarios.md	1	JsonApi.cpp:330	6a1c328cdd5c	AutoScenario *autoScenarioOfTimeRange(IOBase *o)
 docs/04_scenarios.md	1	JsonApiHandlerHttp.cpp:1008-1011	4d0750392df7	} else if (jsonParam["type"] == "put") { bool ret = true;
 docs/04_scenarios.md	1	JsonApiHandlerHttp.cpp:1013-1018	3bfb5ea13651	/* json_object_get(jroot, "config_files") answered NULL on a
 docs/04_scenarios.md	1	JsonApiHandlerHttp.cpp:1013-1019	cfeb9d8917ec	/* json_object_get(jroot, "config_files") answered NULL on a
@@ -563,12 +563,12 @@ docs/04_scenarios.md	2	AutoScenario.cpp:67	6dd548fea081	disabledMissingIo = (inp
 docs/04_scenarios.md	2	IO/Scenario.cpp:185-191	c4237b845025	bool Scenario::SaveToXml(pugi::xml_node node) { captureDefin
 docs/04_scenarios.md	2	IO/Scenario.cpp:291	d3bb931c4a83	jret["cycle"] = auto_scenario->isCycling()? "true": "false";
 docs/04_scenarios.md	2	IO/Scenario.cpp:60-61	0fca13be04be	*/ if (get_param(AutoScenarioDef::KEY_UID) != "")
-docs/04_scenarios.md	2	JsonApi.cpp:221-322	59c91b05b839	bool parseScenarioPayload(const Json &jdata, ScenarioPayload
-docs/04_scenarios.md	2	JsonApi.cpp:234-241	69363d7b5b8f	const string roomName = jsonStringGet(jdata, "room_name"); c
-docs/04_scenarios.md	2	JsonApi.cpp:289-293	cfd4ef5831c4	if (!parseScenarioPause(jsonStringGet(jstep, "pause"), step.
+docs/04_scenarios.md	2	JsonApi.cpp:222-323	59c91b05b839	bool parseScenarioPayload(const Json &jdata, ScenarioPayload
+docs/04_scenarios.md	2	JsonApi.cpp:235-242	69363d7b5b8f	const string roomName = jsonStringGet(jdata, "room_name"); c
+docs/04_scenarios.md	2	JsonApi.cpp:290-294	cfd4ef5831c4	if (!parseScenarioPause(jsonStringGet(jstep, "pause"), step.
 docs/04_scenarios.md	2	ListeRoom.cpp:377-383	fdf7723b1ee1	if (sc->getAutoScenario()) sc->getAutoScenario()->checkScena
 docs/04_scenarios.md	3	AutoScenario.cpp:609	ac0035978d05	if (stale)
-docs/04_scenarios.md	3	JsonApi.cpp:234-241	69363d7b5b8f	const string roomName = jsonStringGet(jdata, "room_name"); c
+docs/04_scenarios.md	3	JsonApi.cpp:235-242	69363d7b5b8f	const string roomName = jsonStringGet(jdata, "room_name"); c
 docs/05_audio.md	1	Audio/AVRDenon.cpp:261-264	47f4aa1549fb	if (zone == 1) ss << "MV"; else if (zone == 2) ss << "Z2"; e
 docs/05_audio.md	1	Audio/AVRDenon.cpp:266-270	20752d57b288	//width()/fill() only apply to the next insertion: set them 
 docs/05_audio.md	1	Audio/AVRManager.cpp:35-43	c103da09e6b5	AVRManager &AVRManager::Instance() { //Never destroyed: the 
@@ -629,11 +629,11 @@ docs/05_audio.md	1	Audio/Squeezebox.cpp:81	da39a3ee5e6b
 docs/05_audio.md	1	Audio/Squeezebox.h:203-204	e8688eb7c888	virtual void playlist_moveup(int item); virtual void playlis
 docs/05_audio.md	1	Audio/SqueezeboxDB.cpp:66-73	ec4eb16b0842	if (tk[0] == "id" || tk[0] == "count") { if (cpt > 0) result
 docs/05_audio.md	1	IO/IODoc.h:50	e1574c3a714a	void paramAdd(const string &name, const string &description,
-docs/05_audio.md	1	JsonApi.cpp:1111-1119	216374f1f93d	* * Json::object() and NOT `Json sjio;`: a default-construct
-docs/05_audio.md	1	JsonApi.cpp:1139-1148	2e65c6f68716	} else { AudioPlayer *p = dynamic_cast<AudioPlayer *>(io); i
-docs/05_audio.md	1	JsonApi.cpp:395	c2b7df6201fd	}
-docs/05_audio.md	1	JsonApi.cpp:525-573	ff3b9701a6ff	int LoginThrottle::trackedCount() { return (int)entries.size
-docs/05_audio.md	1	JsonApi.cpp:566-568	98033bb1e95b	bool JsonApi::checkCredentials(const string &user, const str
+docs/05_audio.md	1	JsonApi.cpp:1125-1133	216374f1f93d	* * Json::object() and NOT `Json sjio;`: a default-construct
+docs/05_audio.md	1	JsonApi.cpp:1153-1162	2e65c6f68716	} else { AudioPlayer *p = dynamic_cast<AudioPlayer *>(io); i
+docs/05_audio.md	1	JsonApi.cpp:396	c2b7df6201fd	}
+docs/05_audio.md	1	JsonApi.cpp:526-574	ff3b9701a6ff	int LoginThrottle::trackedCount() { return (int)entries.size
+docs/05_audio.md	1	JsonApi.cpp:567-569	98033bb1e95b	bool JsonApi::checkCredentials(const string &user, const str
 docs/05_audio.md	1	JsonApiHandlerHttp.cpp:1021	36c6a04d3bc4	const Json::const_iterator it = jroot.find("config_files");
 docs/05_audio.md	1	JsonApiHandlerHttp.cpp:1021-1146	ec3162dec26f	const Json::const_iterator it = jroot.find("config_files"); 
 docs/05_audio.md	1	JsonApiHandlerHttp.cpp:929-954	1eb7208e05b8	{ args.push_back("-r"); args.push_back(rotate); } return arg
@@ -671,7 +671,7 @@ docs/06_ipcam.md	1	IPCam/SynoSurveillanceStation.cpp:27	fecd9eb96413	REGISTER_IO
 docs/06_ipcam.md	1	IPCam/SynoSurveillanceStation.cpp:276	25cd9d158d2f	dl->setInsecureFromParam(get_param("insecure")); //T2.19: in
 docs/06_ipcam.md	1	IPCam/SynoSurveillanceStation.cpp:36-40	6aff37a6f82e	ioDoc->paramAdd("url", _("Full url to Synology nas. Ex: http
 docs/06_ipcam.md	1	IPCam/SynoSurveillanceStation.h:45-51	9a7f168e73bf	static string snapshotPayload(int status, const string &cont
-docs/06_ipcam.md	1	JsonApi.cpp:459-492	bc6dbe10643b	auto oldest = entries.begin(); for (auto e = entries.begin()
+docs/06_ipcam.md	1	JsonApi.cpp:460-493	bc6dbe10643b	auto oldest = entries.begin(); for (auto e = entries.begin()
 docs/06_ipcam.md	1	JsonApiHandlerHttp.cpp:1228-1233	df8128391d09	{ "error_str", "unable to get url" }}); return; } auto finis
 docs/06_ipcam.md	1	JsonApiHandlerHttp.cpp:1244-1246	ed04fbe27798	sendData.emit(res); };
 docs/06_ipcam.md	1	JsonApiHandlerHttp.cpp:1251-1256	5f213476290c	sendJson({{"error", "unkown audio_action" }}); } /* E4.1q. T
@@ -688,7 +688,7 @@ docs/07_remoteui.md	1	IO/RemoteUI/RemoteUI.cpp:534-535	c2b7df6201fd	}
 docs/07_remoteui.md	1	IO/RemoteUI/RemoteUI.cpp:570-571	582a2b526a5b	{ Json response;
 docs/07_remoteui.md	1	IO/RemoteUI/RemoteUI.cpp:87	38e86d7a65c5	//or `height`, and a guard on the short pair alone leaves th
 docs/07_remoteui.md	1	IO/RemoteUI/RemoteUIOutputRelay.cpp:49-50	fffb5927000d	cInfoDom(TAG) << "RemoteUIOutputRelay(" << get_param("id") <
-docs/07_remoteui.md	1	JsonApi.cpp:736	e53d7c2828af	/* Every word this server routes on is under twenty bytes; n
+docs/07_remoteui.md	1	JsonApi.cpp:737	e53d7c2828af	/* Every word this server routes on is under twenty bytes; n
 docs/07_remoteui.md	1	JsonApiHandlerWS.cpp:68	5a20a8a8d9e2	/* E4.1s. jansson_decode_object()'s FLATTENING CONTRACT, kep
 docs/07_remoteui.md	1	OtaFirmwareManager.cpp:339	b3a732e01bb1	handler->sendJson("remote_ui_fw_update_available", data);
 docs/07_remoteui.md	1	OtaFirmwareManager.h:156-160	ac7751a3857a	/* Rescan period in milliseconds, computed in 64-bit and cla
@@ -707,16 +707,16 @@ docs/07_remoteui.md	1	RemoteUIProvisioningHandler.cpp:258-271	43f99940df56	bool 
 docs/07_remoteui.md	1	RemoteUIProvisioningHandler.cpp:400	a245eb6757f4	const size_t TOKEN_BYTES = 32;
 docs/07_remoteui.md	1	RemoteUIProvisioningHandler.cpp:410	74e9fa98b06a	if (RAND_bytes(buffer.data(), TOKEN_BYTES) != 1)
 docs/07_remoteui.md	1	RemoteUIProvisioningHandler.cpp:416-421	262dbb7c06f1	// Convert to hexadecimal string (64 characters for 32 bytes
-docs/07_remoteui.md	1	RemoteUIWebSocketHandler.cpp:183-184	b639ba1277bd	handleGetConfig(); return;
+docs/07_remoteui.md	1	RemoteUIWebSocketHandler.cpp:184-185	b639ba1277bd	handleGetConfig(); return;
 docs/07_remoteui.md	1	RemoteUIWebSocketHandler.cpp:192-297	7310efd4cd6b	return; } } catch (const std::exception &e) { cWarningDom(TA
-docs/07_remoteui.md	1	RemoteUIWebSocketHandler.cpp:257	da39a3ee5e6b	
+docs/07_remoteui.md	1	RemoteUIWebSocketHandler.cpp:258	da39a3ee5e6b	
 docs/07_remoteui.md	1	RemoteUIWebSocketHandler.cpp:435	dbffcfb0fe13	"screensaver_clock_seconds"
+docs/07_remoteui.md	1	RemoteUIWebSocketHandler.cpp:450	7ea8e4490d2a	sendJson("remote_ui_io_color_temp", ctStates);
 docs/07_remoteui.md	1	Room.cpp:175	60ba4b2daa4e	{
 docs/07_remoteui.md	1	remote-ui.md:43-46	2b97c55226a2	**Request Structure**: ```json { "provisioning_code": "ABC12
-docs/07_remoteui.md	1	remote-ui.md:527-529	3392650a0841	<calaos:home> <!-- RemoteUI section (optional, backward comp
-docs/07_remoteui.md	1	remote-ui.md:537-543	d7d486a4683d	<calaos:device_info> <calaos:param name="type" value="esp32_
+docs/07_remoteui.md	1	remote-ui.md:548-550	3392650a0841	<calaos:home> <!-- RemoteUI section (optional, backward comp
+docs/07_remoteui.md	1	remote-ui.md:558-564	d7d486a4683d	<calaos:device_info> <calaos:param name="type" value="esp32_
 docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:102-111	6bd151c9040d	string type = text(widget, "type"); string desc = "widget" +
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:113-115	a7a97ff098e4	desc += " of page '" + page_name + "'"; return desc;
 docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:114	da39a3ee5e6b	
 docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:131	41a432f48aef	{ "luckfox-86-panel", _("Luckfox Luckfox-Pico-86-Panel") },
 docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:143-161	9a558811062e	ioDoc->paramAdd("grid_w", _("Grid vertical size"), IODoc::TY
@@ -796,8 +796,8 @@ docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIProvisioningHandler
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIProvisioningHandler.cpp:69-76	b7225474a9cc	if (uri == "/api/v3/provision/request" && method == "POST") 
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIProvisioningHandler.cpp:96	4fce40086bc0	sendErrorResponse("Request body too large", 413);
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUISecurityLimits.h:27-44	57f1d8e6b833	namespace RemoteUISecurityLimits { // Maximum HTTP request b
-docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:132-134	51675eb23ccb	if (requestNestingWithinLimit(data)) { /* The parse and the 
-docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:132-196	3bb7374344a8	if (requestNestingWithinLimit(data)) { /* The parse and the 
+docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:133-135	51675eb23ccb	if (requestNestingWithinLimit(data)) { /* The parse and the 
+docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:133-197	3bb7374344a8	if (requestNestingWithinLimit(data)) { /* The parse and the 
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:308-315	f3f2ec4bdf16	if (!data.contains("relay") || !data.contains("state")) { cW
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:324-325	262a871c0cd2	{ cWarningDom(TAG) << "RemoteUIWebSocketHandler: Invalid rel
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:341-352	0fbaec303c80	{ RemoteUIOutputRelay *relay = dynamic_cast<RemoteUIOutputRe
@@ -855,33 +855,33 @@ docs/08_http_api.md	1	IO/Scenario.cpp:123-139	60ca22cfb71c	{ ActionStd *act = dy
 docs/08_http_api.md	1	IO/Scenario.cpp:141	3992a919792d	void Scenario::captureDefinitionFromRules()
 docs/08_http_api.md	1	IO/Scenario.cpp:158	fe1859ffc883	//`enabled` is the old `disabled`, inverted ONCE, here (D6).
 docs/08_http_api.md	1	IO/Scenario.cpp:80-91	47d018fb9d61	/* The ids of the IOs that drive the scenario itself. Same s
-docs/08_http_api.md	1	JsonApi.cpp:1139-1148	2e65c6f68716	} else { AudioPlayer *p = dynamic_cast<AudioPlayer *>(io); i
-docs/08_http_api.md	1	JsonApi.cpp:1181-1186	94e74f0aaa3b	}; auto sjplayer = std::make_shared<Json>(Json::object()); p
-docs/08_http_api.md	1	JsonApi.cpp:1203-1209	df72d0bfbceb	p2->get_playlist_size([=](AudioPlayerData data3) { if (alive
-docs/08_http_api.md	1	JsonApi.cpp:1252	d01805da5452	(*sjtrack)[inf_key] = inf_value;
-docs/08_http_api.md	1	JsonApi.cpp:1293-1315	bdd810661d09	* measured, and core/JsonApiStateWireBytes_test pins it. */ 
-docs/08_http_api.md	1	JsonApi.cpp:1433	e8cd67e50e4c	ret = {{ "error", "param refused" }};
-docs/08_http_api.md	1	JsonApi.cpp:153-164	61300b34a4c2	vector<AutoScenarioDefStep> steps; AutoScenarioDefStep final
-docs/08_http_api.md	1	JsonApi.cpp:166-183	20dd841f9326	out = 0.0; if (raw.empty()) return true; char *end = nullptr
-docs/08_http_api.md	1	JsonApi.cpp:1781	c2b7df6201fd	}
-docs/08_http_api.md	1	JsonApi.cpp:1963-1967	10bee0298777	int item; Utils::from_string(it, item); std::weak_ptr<bool> 
-docs/08_http_api.md	1	JsonApi.cpp:2102	40e17d265ed7	* warning, yet it produces the same heap-use-after-free thro
-docs/08_http_api.md	1	JsonApi.cpp:2138	da39a3ee5e6b	
-docs/08_http_api.md	1	JsonApi.cpp:2199-2207	05d59ade823d	result_lambda(processDbResult(data)); }, from, count, year);
-docs/08_http_api.md	1	JsonApi.cpp:2337	da39a3ee5e6b	
-docs/08_http_api.md	1	JsonApi.cpp:2361-2390	0694096335e5	{ result_lambda(Json{{ "error", err }}); return; } string it
-docs/08_http_api.md	1	JsonApi.cpp:2375-2380	7fcc287565a0	int from, count; Utils::from_string(itfrom, from); Utils::fr
-docs/08_http_api.md	1	JsonApi.cpp:2392-2535	4de88d779029	void JsonApi::audioDbGetGenres(const Json &jdata, std::funct
-docs/08_http_api.md	1	JsonApi.cpp:2501-2506	586e13d653f3	}, from, count, folder_id); } void JsonApi::audioDbGetSearch
-docs/08_http_api.md	1	JsonApi.cpp:298-339	5771bbf36073	!parseScenarioActions(*itActions, step.actions, where, err))
-docs/08_http_api.md	1	JsonApi.cpp:40-141	2b8eddd8f5d7	#include <cmath> #include <cstdlib> #include <algorithm> #in
-docs/08_http_api.md	1	JsonApi.cpp:575-758	22897d67a0c0	confUser = Utils::get_config_option("cn_user"); confPass = U
-docs/08_http_api.md	1	JsonApi.cpp:769	7deeb1a8c266	if (budget == 0)
-docs/08_http_api.md	1	JsonApi.cpp:801-821	0b55eab1d0e1	for (Json::const_iterator it = j.cbegin(); it != j.cend(); +
-docs/08_http_api.md	1	JsonApi.cpp:823	0e32668155d6	if (!j.empty() && depth + 1 < MaxDescribeDepth)
-docs/08_http_api.md	1	JsonApi.cpp:900-917	80fd9c64bd21	"value_warning" }; return params; } void JsonApi::buildJsonI
-docs/08_http_api.md	1	JsonApi.cpp:919-941	9e8d33637194	else if (io->get_type() == TBOOL) value = io->get_value_bool
-docs/08_http_api.md	1	JsonApi.cpp:935	da39a3ee5e6b	
+docs/08_http_api.md	1	JsonApi.cpp:1153-1162	2e65c6f68716	} else { AudioPlayer *p = dynamic_cast<AudioPlayer *>(io); i
+docs/08_http_api.md	1	JsonApi.cpp:1195-1200	94e74f0aaa3b	}; auto sjplayer = std::make_shared<Json>(Json::object()); p
+docs/08_http_api.md	1	JsonApi.cpp:1217-1223	df72d0bfbceb	p2->get_playlist_size([=](AudioPlayerData data3) { if (alive
+docs/08_http_api.md	1	JsonApi.cpp:1266	d01805da5452	(*sjtrack)[inf_key] = inf_value;
+docs/08_http_api.md	1	JsonApi.cpp:1307-1329	bdd810661d09	* measured, and core/JsonApiStateWireBytes_test pins it. */ 
+docs/08_http_api.md	1	JsonApi.cpp:1447	e8cd67e50e4c	ret = {{ "error", "param refused" }};
+docs/08_http_api.md	1	JsonApi.cpp:154-165	61300b34a4c2	vector<AutoScenarioDefStep> steps; AutoScenarioDefStep final
+docs/08_http_api.md	1	JsonApi.cpp:167-184	20dd841f9326	out = 0.0; if (raw.empty()) return true; char *end = nullptr
+docs/08_http_api.md	1	JsonApi.cpp:1795	c2b7df6201fd	}
+docs/08_http_api.md	1	JsonApi.cpp:1977-1981	10bee0298777	int item; Utils::from_string(it, item); std::weak_ptr<bool> 
+docs/08_http_api.md	1	JsonApi.cpp:2116	40e17d265ed7	* warning, yet it produces the same heap-use-after-free thro
+docs/08_http_api.md	1	JsonApi.cpp:2152	da39a3ee5e6b	
+docs/08_http_api.md	1	JsonApi.cpp:2213-2221	05d59ade823d	result_lambda(processDbResult(data)); }, from, count, year);
+docs/08_http_api.md	1	JsonApi.cpp:2351	da39a3ee5e6b	
+docs/08_http_api.md	1	JsonApi.cpp:2375-2404	0694096335e5	{ result_lambda(Json{{ "error", err }}); return; } string it
+docs/08_http_api.md	1	JsonApi.cpp:2389-2394	7fcc287565a0	int from, count; Utils::from_string(itfrom, from); Utils::fr
+docs/08_http_api.md	1	JsonApi.cpp:2406-2549	4de88d779029	void JsonApi::audioDbGetGenres(const Json &jdata, std::funct
+docs/08_http_api.md	1	JsonApi.cpp:2515-2520	586e13d653f3	}, from, count, folder_id); } void JsonApi::audioDbGetSearch
+docs/08_http_api.md	1	JsonApi.cpp:299-340	5771bbf36073	!parseScenarioActions(*itActions, step.actions, where, err))
+docs/08_http_api.md	1	JsonApi.cpp:41-142	2b8eddd8f5d7	#include <cmath> #include <cstdlib> #include <algorithm> #in
+docs/08_http_api.md	1	JsonApi.cpp:576-759	22897d67a0c0	confUser = Utils::get_config_option("cn_user"); confPass = U
+docs/08_http_api.md	1	JsonApi.cpp:770	7deeb1a8c266	if (budget == 0)
+docs/08_http_api.md	1	JsonApi.cpp:802-822	0b55eab1d0e1	for (Json::const_iterator it = j.cbegin(); it != j.cend(); +
+docs/08_http_api.md	1	JsonApi.cpp:824	0e32668155d6	if (!j.empty() && depth + 1 < MaxDescribeDepth)
+docs/08_http_api.md	1	JsonApi.cpp:901-918	80fd9c64bd21	"value_warning" }; return params; } void JsonApi::buildJsonI
+docs/08_http_api.md	1	JsonApi.cpp:920-942	9e8d33637194	else if (io->get_type() == TBOOL) value = io->get_value_bool
+docs/08_http_api.md	1	JsonApi.cpp:936	da39a3ee5e6b	
 docs/08_http_api.md	1	JsonApi.cpp:983	c2b7df6201fd	}
 docs/08_http_api.md	1	JsonApi.h:61-67	a8956502a282	//Longest backoff window static constexpr double MaxDelay = 
 docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:1015	0d6eb6dfb480	* Transcribed with a find() so the "absent" and "present but
@@ -948,7 +948,7 @@ docs/08_http_api.md	1	StringUtils.h:112-118	b78d7380df08	std::string str_to_lowe
 docs/08_http_api.md	1	WebSocket.cpp:259-283 et :339-343	7188a72a2228	return false; if (!jsonApi && !echoMode) handshakeErrorSent 
 docs/08_http_api.md	1	WebSocket.cpp:318-319	9315cafc062e	case 403: http_status_line = HTTP_403;
 docs/08_http_api.md	1	tests/core/JsonApiScenario_test.cpp:2070	2008b5d039f9	for (const std::string &k: scenarioPayloadKeys())
-docs/08_http_api.md	2	JsonApi.cpp:935	da39a3ee5e6b	
+docs/08_http_api.md	2	JsonApi.cpp:936	da39a3ee5e6b	
 docs/08_http_api.md	2	JsonApiHandlerWS.cpp:561-582	10925e6af53f	if (!client_id.empty()) { //E4.1n: one ASCII pair, byte for 
 docs/09_lua_scripting.md	1	ScriptBindings.cpp:135-167	29be920e4f5f	return 1; } int Lua_Calaos::setIOValue(lua_State *L) { int n
 docs/09_lua_scripting.md	1	ScriptBindings.cpp:169-207	c2922a1ce55e	else { string err = "setIOValue(): invalid argument. Require
@@ -1017,8 +1017,8 @@ docs/09_lua_scripting.md	1	src/bin/calaos_server/LuaScript/ScriptManager.h:27-31
 docs/09_lua_scripting.md	1	src/bin/calaos_server/LuaScript/ScriptManager.h:65-68	4f7da0fe52ed	/* Utils::getMainLoopTime() is not usable for the watchdog: 
 docs/09_lua_scripting.md	1	src/bin/calaos_server/LuaScript/ScriptManager.h:93-94	caf7a4a02480	/* Suspends the execution watchdog for the lifetime of the o
 docs/09_lua_scripting.md	1	src/bin/calaos_server/LuaScript/ScriptManager.h:96-104	1f73f4cdbff8	class ScriptWatchdogPause { public: ScriptWatchdogPause() { 
-docs/09_lua_scripting.md	1	src/bin/calaos_server/Makefile.am:340-342	8159c8e16d80	LuaScript/Lunar.h \ LuaScript/ScriptExec.h \ LuaScript/Scrip
-docs/09_lua_scripting.md	1	src/bin/calaos_server/Makefile.am:420-429	623bf09cd2ea	bin_PROGRAMS += calaos_script calaos_script_SOURCES = \ LuaS
+docs/09_lua_scripting.md	1	src/bin/calaos_server/Makefile.am:341-343	8159c8e16d80	LuaScript/Lunar.h \ LuaScript/ScriptExec.h \ LuaScript/Scrip
+docs/09_lua_scripting.md	1	src/bin/calaos_server/Makefile.am:421-430	623bf09cd2ea	bin_PROGRAMS += calaos_script calaos_script_SOURCES = \ LuaS
 docs/09_lua_scripting.md	1	src/bin/calaos_server/Rules/ActionScript.cpp:36	7a883ec00538	ScriptExec::ExecuteScriptDetached(script, [=](bool ret)
 docs/09_lua_scripting.md	1	src/bin/calaos_server/Rules/ActionScript.cpp:46-47	6fa4e8a79c60	pugi::xml_node sc_node = pnode.child("calaos:script"); if (!
 docs/09_lua_scripting.md	1	src/bin/calaos_server/Rules/ActionScript.cpp:61-72	7885a1188a79	bool ActionScript::SaveToXml(pugi::xml_node node) { pugi::xm
@@ -1052,9 +1052,9 @@ docs/09_lua_scripting.md	1	tests/core/RuleLifecycle_test.cpp:778	da39a3ee5e6b
 docs/09_lua_scripting.md	1	tests/core/RuleLifecycle_test.cpp:93	a6c8685a0f91	<< " <calaos:script type=\"lua\">return true</calaos:script>
 docs/09_lua_scripting.md	2	src/bin/calaos_server/LuaScript/ScriptExec.cpp:188-189	27703ccbef8d	Idler::singleIdler([=]() {
 docs/09_lua_scripting.md	2	src/bin/calaos_server/LuaScript/ScriptExec.h:34	ac24f1cdf494	static ExternProcServer *ExecuteScriptDetached(const string 
-docs/09_lua_scripting.md	2	src/bin/calaos_server/Makefile.am:420-429	623bf09cd2ea	bin_PROGRAMS += calaos_script calaos_script_SOURCES = \ LuaS
+docs/09_lua_scripting.md	2	src/bin/calaos_server/Makefile.am:421-430	623bf09cd2ea	bin_PROGRAMS += calaos_script calaos_script_SOURCES = \ LuaS
 docs/09_lua_scripting.md	2	tests/LuaSandbox_test.cpp:225	4659932f36e4	TEST(LuaSandbox, HotNumericLoopIsAbortedByTheWatchdog)
-docs/09_lua_scripting.md	3	src/bin/calaos_server/Makefile.am:420-429	623bf09cd2ea	bin_PROGRAMS += calaos_script calaos_script_SOURCES = \ LuaS
+docs/09_lua_scripting.md	3	src/bin/calaos_server/Makefile.am:421-430	623bf09cd2ea	bin_PROGRAMS += calaos_script calaos_script_SOURCES = \ LuaS
 docs/10_events_notifications.md	1	ActionMail.cpp:89	46112d215869	NotifManager::Instance().sendMailNotification(mail_subject,
 docs/10_events_notifications.md	1	ActionPush.cpp:103-119	7611d3d3edc1	HistEvent e = HistEvent::create(); e.pic_uid = picUid; e.eve
 docs/10_events_notifications.md	1	ActionPush.cpp:124	da39a3ee5e6b	
@@ -1072,19 +1072,19 @@ docs/10_events_notifications.md	1	EventManager.cpp:61-98	c5aff3f20753	} eventsQu
 docs/10_events_notifications.md	1	EventManager.h:37-71	13733b1e46ed	enum { EventUnkown = 0, EventIOAdded, EventIODeleted, EventI
 docs/10_events_notifications.md	1	IOBase.cpp:249-333	82f9d4a04980	return true; } void IOBase::EmitSignalIO() { cDebugDom("ioba
 docs/10_events_notifications.md	1	IOBase.cpp:361-375	bbf5a5beea77	//Add() is the correct way, and makes the 24h throttle work.
-docs/10_events_notifications.md	1	JsonApi.cpp:1871	e5c3be79eca7	*/
-docs/10_events_notifications.md	1	JsonApi.cpp:2024	3599d6c2ea24	* nobody looked); Params::toJson() keeps the bytes and the e
-docs/10_events_notifications.md	1	JsonApi.cpp:2068	9fd2ac6b3ea7	string itfrom = jsonStringGet(jdata, "from");
-docs/10_events_notifications.md	1	JsonApi.cpp:2079	40d1df3765ea	Utils::from_string(itcount, count);
-docs/10_events_notifications.md	1	JsonApi.cpp:2272	c4c67e1f0c5e	player->get_database()->getAlbumsTitles([=](AudioPlayerData 
-docs/10_events_notifications.md	1	JsonApi.cpp:730	60ba4b2daa4e	{
+docs/10_events_notifications.md	1	JsonApi.cpp:1885	e5c3be79eca7	*/
+docs/10_events_notifications.md	1	JsonApi.cpp:2038	3599d6c2ea24	* nobody looked); Params::toJson() keeps the bytes and the e
+docs/10_events_notifications.md	1	JsonApi.cpp:2082	9fd2ac6b3ea7	string itfrom = jsonStringGet(jdata, "from");
+docs/10_events_notifications.md	1	JsonApi.cpp:2093	40d1df3765ea	Utils::from_string(itcount, count);
+docs/10_events_notifications.md	1	JsonApi.cpp:2286	c4c67e1f0c5e	player->get_database()->getAlbumsTitles([=](AudioPlayerData 
+docs/10_events_notifications.md	1	JsonApi.cpp:731	60ba4b2daa4e	{
 docs/10_events_notifications.md	1	JsonApiHandlerHttp.cpp:536-645	321765ec1fcd	headers.Add("Content-Type", "application/json"); headers.Add
 docs/10_events_notifications.md	1	JsonApiHandlerHttp.cpp:620-641	7741dcec49d6	sendJson(jret); } void JsonApiHandlerHttp::processGetState(c
 docs/10_events_notifications.md	1	JsonApiHandlerWS.cpp:45	9c75e0dc5c7a	/* E4.1q. jansson_string_get()'s contract, kept BY HAND for 
 docs/10_events_notifications.md	1	JsonApiHandlerWS.cpp:61-69	f4381c893f30	const Json::const_iterator it = j.find(key); if (it == j.cen
 docs/10_events_notifications.md	1	JsonApiHandlerWS.cpp:61-81	744f1ed94a81	const Json::const_iterator it = j.find(key); if (it == j.cen
 docs/10_events_notifications.md	1	ListeRoom.cpp:564	58c05975a360	now = &k;
-docs/10_events_notifications.md	1	MqttCtrl.cpp:703	aa91fe4081d5	io->setStatusInfo(IOBase::StatusType::BatteryLevel, rawValue
+docs/10_events_notifications.md	1	MqttCtrl.cpp:819	aa91fe4081d5	io->setStatusInfo(IOBase::StatusType::BatteryLevel, rawValue
 docs/10_events_notifications.md	1	NotifManager.cpp:97-203	09ea9c6e8a5c	void NotifManager::sendMailNotification(const string &subjec
 docs/10_events_notifications.md	1	PollListenner.cpp:108-114	6313671f8e6a	return true; } bool PollListenner::GetEvents(string uuid, li
 docs/10_events_notifications.md	1	PollListenner.cpp:116-122	b5fd98c41a98	cDebugDom("poll_listener") << "uuid:" << uuid << " not found
@@ -1110,7 +1110,7 @@ docs/10_events_notifications.md	1	Squeezebox.cpp:327	71813ebf4af6	{ { "player_id
 docs/10_events_notifications.md	1	Squeezebox.cpp:348	71813ebf4af6	{ { "player_id", id },
 docs/10_events_notifications.md	2	ActionTouchscreen.cpp:49	9b4d7cce1eca	EventManager::create(CalaosEvent::EventTouchScreenCamera,
 docs/10_events_notifications.md	2	EventManager.cpp:198-209	4985744b20ea	case EventTouchScreenCamera: return "touchscreen_camera_requ
-docs/10_events_notifications.md	2	JsonApi.cpp:2272	c4c67e1f0c5e	player->get_database()->getAlbumsTitles([=](AudioPlayerData 
+docs/10_events_notifications.md	2	JsonApi.cpp:2286	c4c67e1f0c5e	player->get_database()->getAlbumsTitles([=](AudioPlayerData 
 docs/10_events_notifications.md	2	JsonApiHandlerHttp.cpp:536-645	321765ec1fcd	headers.Add("Content-Type", "application/json"); headers.Add
 docs/10_events_notifications.md	2	JsonApiHandlerWS.cpp:61-81	744f1ed94a81	const Json::const_iterator it = j.find(key); if (it == j.cen
 docs/10_events_notifications.md	2	Room.cpp:125	60ba4b2daa4e	{
@@ -1184,18 +1184,18 @@ docs/12_extern_proc.md	1	ExternProc.h:57	058fad3b58d0	//IPC message and aligned 
 docs/12_extern_proc.md	1	ExternProc.h:71-75	07ad56a94718	void clear(); bool processFrameData(string &data); string ge
 docs/12_extern_proc.md	1	McpServerManager.cpp:187-194	381863d859ad	void McpServerManager::start() { if (started) return; ensure
 docs/12_extern_proc.md	1	McpServerManager.cpp:262-269	f18dadcc1f7a	pipeStderr->once<uvw::EndEvent>(cleanup_pipe); pipeStdout->o
-docs/12_extern_proc.md	1	MqttCtrl.cpp:103-153	3317b9d4a2cb	} MqttCtrl::Subscription::Subscription(MqttCtrl *c, uint64_t
-docs/12_extern_proc.md	1	MqttCtrl.cpp:169-179	efd604cfbade	} void MqttCtrl::publishTopic(const string topic, const stri
-docs/12_extern_proc.md	1	MqttCtrl.cpp:30-42	b75c223e4597	* relaunched sidecar starts out knowing nothing. */ const Pa
-docs/12_extern_proc.md	1	MqttCtrl.cpp:32-37	120a76cfae2d	process->processConnected.connect([=]() { process->sendMessa
-docs/12_extern_proc.md	1	MqttCtrl.cpp:34-39	a2f9f0436624	{ process->sendMessage(MqttWire::encodeConfig(cfg)); }); pro
-docs/12_extern_proc.md	1	MqttCtrl.cpp:36-40	5e969452490b	}); process->processExited.connect([=]() { //restart process
-docs/12_extern_proc.md	1	MqttCtrl.cpp:37-42	400e542592aa	process->processExited.connect([=]() { //restart process whe
-docs/12_extern_proc.md	1	MqttCtrl.cpp:37-43	a775abb97aec	process->processExited.connect([=]() { //restart process whe
-docs/12_extern_proc.md	1	MqttCtrl.cpp:44-49	2b7ea22c0f0b	process->messageReceived.connect([=](const string &msg) { Pa
-docs/12_extern_proc.md	1	MqttCtrl.cpp:49-54	2f4a626d2cc0	if (!MqttWire::decodeMessage(msg, p)) { //A frame this end c
-docs/12_extern_proc.md	1	MqttCtrl.cpp:51-92	5d4b3452498a	//A frame this end could not read was written by the same se
-docs/12_extern_proc.md	1	MqttCtrl.cpp:83-89	ad9f1b045240	callback(p["topic"], p["payload"]); } replaying = false; });
+docs/12_extern_proc.md	1	MqttCtrl.cpp:105-155	3317b9d4a2cb	} MqttCtrl::Subscription::Subscription(MqttCtrl *c, uint64_t
+docs/12_extern_proc.md	1	MqttCtrl.cpp:171-181	efd604cfbade	} void MqttCtrl::publishTopic(const string topic, const stri
+docs/12_extern_proc.md	1	MqttCtrl.cpp:32-44	b75c223e4597	* relaunched sidecar starts out knowing nothing. */ const Pa
+docs/12_extern_proc.md	1	MqttCtrl.cpp:34-39	120a76cfae2d	process->processConnected.connect([=]() { process->sendMessa
+docs/12_extern_proc.md	1	MqttCtrl.cpp:36-41	a2f9f0436624	{ process->sendMessage(MqttWire::encodeConfig(cfg)); }); pro
+docs/12_extern_proc.md	1	MqttCtrl.cpp:38-42	5e969452490b	}); process->processExited.connect([=]() { //restart process
+docs/12_extern_proc.md	1	MqttCtrl.cpp:39-44	400e542592aa	process->processExited.connect([=]() { //restart process whe
+docs/12_extern_proc.md	1	MqttCtrl.cpp:39-45	a775abb97aec	process->processExited.connect([=]() { //restart process whe
+docs/12_extern_proc.md	1	MqttCtrl.cpp:46-51	2b7ea22c0f0b	process->messageReceived.connect([=](const string &msg) { Pa
+docs/12_extern_proc.md	1	MqttCtrl.cpp:51-56	2f4a626d2cc0	if (!MqttWire::decodeMessage(msg, p)) { //A frame this end c
+docs/12_extern_proc.md	1	MqttCtrl.cpp:53-94	5d4b3452498a	//A frame this end could not read was written by the same se
+docs/12_extern_proc.md	1	MqttCtrl.cpp:85-91	ad9f1b045240	callback(p["topic"], p["payload"]); } replaying = false; });
 docs/12_extern_proc.md	1	MqttExternProc_main.cpp:136	1dde066077c5	return mosqpp::strerror(rc);
 docs/12_extern_proc.md	1	MqttExternProc_main.cpp:213-231	899d7430367d	return true; brokerLost(rc, sysErrno); return false; } void 
 docs/12_extern_proc.md	1	MqttExternProc_main.cpp:251-255	8ebb3450e86e	{ cWarningDom("mqtt") << "Error parsing json message from ca
@@ -1231,7 +1231,7 @@ docs/13_utility_lib.md	1	src/bin/calaos_server/WebSocket.cpp:429-443	0dd90c5ca7f
 docs/13_utility_lib.md	1	src/bin/calaos_server/WebSocket.h:27	01467eb37391	#include "WebSocketFrame.h"
 docs/13_utility_lib.md	1	src/lib/CalaosModule.h:24-31	5cd81ff17ab0	#include <Utils.h> #include <Evas.h> #include <Ecore.h> #inc
 docs/13_utility_lib.md	1	src/lib/Calendar.h:37-120	c65491632550	class TimeZoneElt { public: /* la cl du pays mettre dans /et
-docs/13_utility_lib.md	1	src/lib/ColorUtils.h:93-123	9a882693d91d	private: enum ColorType { ColorInvalid, ColorRGB, ColorHSV, 
+docs/13_utility_lib.md	1	src/lib/ColorUtils.h:99-129	9a882693d91d	private: enum ColorType { ColorInvalid, ColorRGB, ColorHSV, 
 docs/13_utility_lib.md	1	src/lib/ConfigOptions.h:210	af1e992ed0ec	static std::string genMarkdown(); //-> docs/16_config_option
 docs/13_utility_lib.md	1	src/lib/ConfigOptions.h:211	0d8a6f104f8f	static std::string genJson(); //machine readable, like io_do
 docs/13_utility_lib.md	1	src/lib/ConfigOptions.h:65	6b97e4411ee8	enum Consumer { Server = 1, CalaosHome = 2, McpSidecar = 4 }

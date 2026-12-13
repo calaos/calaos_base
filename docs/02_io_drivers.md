@@ -211,7 +211,7 @@ qui sert à choisir la représentation côté client.
 (dérivé, déclarations `class X : public IOBase` de `IO/*.h`, `IPCam/IPCam.h:33`,
 `Audio/AudioPlayer.h:32` ; `set_value_real()` est le point d'extension pur virtuel des familles
 sortie — [IO/OutputLight.h:63](../src/bin/calaos_server/IO/OutputLight.h),
-[IO/OutputLightDimmer.h:71](../src/bin/calaos_server/IO/OutputLightDimmer.h),
+[IO/OutputLightDimmer.h:72](../src/bin/calaos_server/IO/OutputLightDimmer.h),
 [IO/OutputAnalog.h:45](../src/bin/calaos_server/IO/OutputAnalog.h),
 [IO/OutputString.h:39](../src/bin/calaos_server/IO/OutputString.h).)
 
@@ -402,7 +402,7 @@ même règle s'applique aux variantes `_red` / `_green` / `_blue`. L'écriture, 
 **Dossier :** [src/bin/calaos_server/IO/Mqtt/](../src/bin/calaos_server/IO/Mqtt/)
 
 Sous-processus `calaos_mqtt`
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:28-29](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp), source
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:30-31](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp), source
 `MqttExternProc_main.cpp`), piloté depuis le serveur par `MqttCtrl`.
 
 ### Types XML
@@ -423,14 +423,14 @@ Sous-processus `calaos_mqtt`
 | **`topic_pub`** | oui | Topic de **publication** |
 | `path` | oui | Emplacement de la valeur dans le payload |
 
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:482-492](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp).)
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:598-608](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp).)
 
 ⚠️ Les clés sont **`topic_sub`** et **`topic_pub`**. Il n'existe ni `topic` ni `topic_set`.
 
 ⚠️ **`path` n'est pas du JSONPath**, et sa syntaxe d'index de tableau n'est pas celle que
 l'on croit. Le chemin est **découpé sur `/` seul**, et un jeton n'est traité comme un index que
 s'il **commence par `[`** ; tout autre jeton est cherché comme **clé d'objet**
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:207-250](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:209-252](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
 
 | payload | `path` correct |
 |---|---|
@@ -441,9 +441,9 @@ s'il **commence par `[`** ; tout autre jeton est cherché comme **clé d'objet**
 ⚠️ **`weather[0]/description` ne fonctionne pas** : le jeton `weather[0]` ne commence pas par
 `[`, il est donc cherché tel quel comme clé d'objet, `parent.at("weather[0]")` échoue, la valeur
 rendue est **vide** et un avertissement `Error in path …, subpath not found` est journalisé
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:159,177-186](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)).
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:161,177-186](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)).
 C'est pourtant la forme donnée par la description du paramètre publiée à calaos_installer
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:413](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) — voir
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:415](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) — voir
 `docs/refactoring/FINDINGS.md`. L'index doit être **son propre segment**.
 
 ### Paramètres spécifiques
@@ -492,6 +492,31 @@ C'est pourtant la forme donnée par la description du paramètre publiée à cal
     path_state="state" data_on="{&quot;state&quot;:&quot;ON&quot;}" data_off="{&quot;state&quot;:&quot;OFF&quot;}"
     data="{&quot;color&quot;:{&quot;x&quot;:__##VALUE_X##__,&quot;y&quot;:__##VALUE_Y##__},&quot;brightness&quot;:__##VALUE_BRIGHTNESS##__}"/>
   ```
+- Température de couleur (`MqttOutputLightRGB` et `MqttOutputLightDimmer`, optionnelle) :
+  `path_color_temp` (chemin JSON de la température lue) l'active ; sans lui, aucun champ de
+  température n'est publié. `data_color_temp` est le payload de la commande `set_ct`, avec
+  `__##VALUE_COLOR_TEMP##__` ; `color_temp_unit` vaut `mired` (défaut, zigbee2mqtt) ou `kelvin` ;
+  `color_temp_min` / `color_temp_max` sont les bornes **dans l'unité du broker** (défauts 150 / 500
+  mired, ou 2000 / 6667 K ; inversées, elles sont permutées). L'API expose toujours des kelvins
+  entiers : 150-500 mired donnent 2000-6667 K. La valeur publiée est bornée ; une valeur lue nulle
+  ou négative est ignorée. `MqttOutputLightRGB` lit aussi `path_color_mode` (défaut `color_mode`) :
+  `color_temp` met la lampe en mode `temp` (la couleur rapportée devient le blanc de cette
+  température), `hs` / `xy` en mode `color`. `set_ct` sur une lampe éteinte la rallume avant de
+  publier la température, dans un message séparé (règles, Lua et MCP compris, qui passent par
+  `set_value`) : le RGB publie `data_on` (sans `data_on`, il ne se rallume pas) ; le
+  `MqttOutputLightDimmer` publie `data_on` s'il existe (l'appareil reprend sa luminosité), sinon
+  `data` avec la dernière luminosité non nulle connue, ou 100 % à défaut. Un
+  `MqttOutputLightDimmer` est toujours en mode `temp`.
+
+  ```xml
+  <calaos:output type="MqttOutputLightRGB" name="Plafonnier" topic_pub="zigbee2mqtt/plafonnier/set"
+    topic_sub="zigbee2mqtt/plafonnier" path_x="color/x" path_y="color/y" path_brightness="brightness"
+    path_state="state" data_on="{&quot;state&quot;:&quot;ON&quot;}" data_off="{&quot;state&quot;:&quot;OFF&quot;}"
+    data="{&quot;color&quot;:{&quot;x&quot;:__##VALUE_X##__,&quot;y&quot;:__##VALUE_Y##__},&quot;brightness&quot;:__##VALUE_BRIGHTNESS##__}"
+    path_color_temp="color_temp" path_color_mode="color_mode"
+    data_color_temp="{&quot;color_temp&quot;:__##VALUE_COLOR_TEMP##__}"
+    color_temp_min="153" color_temp_max="500"/>
+  ```
 - `MqttOutputShutter` : `topic_pub`, `topic_sub` (**optionnel** ici), `payload_open` /
   `payload_close` / `payload_stop` (défauts `OPEN` / `CLOSE` / `STOP`), `state_open` /
   `state_close` (défauts `open` / `closed`). Sans `topic_sub`, l'état est géré par la logique
@@ -524,7 +549,7 @@ octet invalide remplacé par `?`, avec un avertissement
 `IOBase::status_info` (dérivé, [IO/Mqtt/MqttCtrl.h:68-71](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.h),
 [IOBase.h:65,200-205](../src/bin/calaos_server/IOBase.h)). Les clés vont **par paires
 `<sujet>_topic` / `<sujet>_path`**, avec parfois un `<sujet>_expr` de conversion
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:494-517](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:610-633](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
 
 | sujet | clés |
 |---|---|
