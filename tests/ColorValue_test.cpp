@@ -252,3 +252,19 @@ TEST(ColorValueOverflow, ADecimalStringPastIntMaxIsNotAColour)
     EXPECT_EQ(true, max.isValid());
     EXPECT_EQ("#FFFFFF", max.toString());
 }
+
+TEST(ColorValueKelvin, MiredAndKelvinConvertWithRounding)
+{
+    EXPECT_EQ(6667, ColorValue::miredToKelvin(150));
+    EXPECT_EQ(2000, ColorValue::miredToKelvin(500));
+    EXPECT_EQ(370, ColorValue::kelvinToMired(2700));
+    EXPECT_EQ(0, ColorValue::miredToKelvin(0));
+    EXPECT_EQ(0, ColorValue::kelvinToMired(-5));
+}
+
+TEST(ColorValueKelvin, WarmIsOrangeAndColdIsBluish)
+{
+    EXPECT_EQ("#FFA757", ColorValue::fromKelvin(2700).toString());
+    EXPECT_EQ("#FFFEFA", ColorValue::fromKelvin(6500).toString());
+    EXPECT_EQ("#FF4400", ColorValue::fromKelvin(500).toString()) << "clamped to 1000 K";
+}

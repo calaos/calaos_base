@@ -20,6 +20,8 @@
  ******************************************************************************/
 #include "ColorUtils.h"
 #include "Calaos.h"
+#include <algorithm>
+#include <cmath>
 
 using namespace Calaos;
 
@@ -1005,4 +1007,43 @@ ColorValue ColorValue::fromXYBrightness(double x, double y, double brightness)
     b = std::clamp(bb, 0, 255);
 
     return ColorValue(r, g, b);
+}
+
+ColorValue ColorValue::fromKelvin(int kelvin)
+{
+    double t = std::clamp(kelvin, 1000, 40000) / 100.0;
+    double r, g, b;
+
+    if (t <= 66)
+    {
+        r = 255;
+        g = 99.4708025861 * std::log(t) - 161.1195681661;
+    }
+    else
+    {
+        r = 329.698727446 * std::pow(t - 60, -0.1332047592);
+        g = 288.1221695283 * std::pow(t - 60, -0.0755148492);
+    }
+
+    if (t >= 66)
+        b = 255;
+    else if (t <= 19)
+        b = 0;
+    else
+        b = 138.5177312231 * std::log(t - 10) - 305.0447927307;
+
+    auto toByte = [](double v) { return static_cast<int>(std::lround(std::clamp(v, 0.0, 255.0))); };
+    return ColorValue(toByte(r), toByte(g), toByte(b));
+}
+
+int ColorValue::miredToKelvin(int mired)
+{
+    if (mired <= 0)
+        return 0;
+    return static_cast<int>(std::lround(1000000.0 / mired));
+}
+
+int ColorValue::kelvinToMired(int kelvin)
+{
+    return miredToKelvin(kelvin);
 }

@@ -86,6 +86,12 @@ public:
     static ColorValue fromHsl(int h, int s, int l, int a = 255);
     //from CIE 1931 X/Y + Brightness color space
     static ColorValue fromXYBrightness(double x, double y, double brightness);
+    //Black-body approximation (Tanner Helland), good enough for a swatch
+    static ColorValue fromKelvin(int kelvin);
+
+    //Both return 0 for a value <= 0, which no lamp reports
+    static int miredToKelvin(int mired);
+    static int kelvinToMired(int kelvin);
 
     bool operator ==(const ColorValue &c) const;
     bool operator !=(const ColorValue &c) const;
