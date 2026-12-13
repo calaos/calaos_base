@@ -506,6 +506,29 @@ TEST_F(MqttRGBTest, NoColorTempWithoutItsPath)
     EXPECT_FALSE(rgb(o)->hasColorTemp());
 }
 
+TEST_F(MqttRGBTest, OnlyAColorTempLightWithoutStateWarnsAtLoad)
+{
+    ASSERT_TRUE(Utils::calaosLogger("mqtt")->isLevelEnabled(Logger::LOG_LEVEL_WARNING))
+        << "the mqtt domain is muted, the warning cannot be observed";
+    const std::string warning = "a white colour temperature cannot tell on from off";
+
+    Params blind = z2m("r_ctnostate", false);
+    blind.Add("path_color_temp", "color_temp");
+    testing::internal::CaptureStdout();
+    IOBase *o = make("r_ctnostate", blind);
+    std::string out = testing::internal::GetCapturedStdout();
+    ASSERT_NE(nullptr, rgb(o));
+    EXPECT_NE(std::string::npos, out.find("r_ctnostate: no path_state, " + warning)) << out;
+
+    Params stated = z2m("r_ctstate", true);
+    stated.Add("path_color_temp", "color_temp");
+    testing::internal::CaptureStdout();
+    make("r_ctstate", stated);
+    make("r_colouronly", z2m("r_colouronly", false));
+    out = testing::internal::GetCapturedStdout();
+    EXPECT_EQ(std::string::npos, out.find(warning)) << out;
+}
+
 TEST_F(MqttRGBTest, TheRangeIsTheBrokerRangeInKelvin)
 {
     IOBase *o = make("r_range", z2mCt("r_range"));
