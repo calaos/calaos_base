@@ -15,10 +15,10 @@ authors = [{ name = "Calaos", email = "team@calaos.fr" }]
 requires-python = ">=3.11"
 dependencies = [
     "mcp==2.3.0",
-    "fastapi==0.162.0",
-    "uvicorn==0.54.0",
-    "websockets==17.3",
-    "pydantic==2.14.1",
+    "fastapi==0.165.0",
+    "uvicorn==0.55.0",
+    "websockets==17.4",
+    "pydantic==2.14.4",
     "starlette==1.10.0",
 ]
 
@@ -32,7 +32,7 @@ dependencies = [
 [project.optional-dependencies]
 test = [
     "pytest==9.2.0",
-    "httpx==0.28.1",
+    "httpx==0.29.0",
     "colorama==0.4.6",
 ]
 
