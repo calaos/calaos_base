@@ -97,5 +97,33 @@ class IoNumericValidationTest(unittest.TestCase):
             _validate_value("maybe", self._io("bool"))
 
 
+class IoSetColorTempTest(unittest.TestCase):
+    def _io(self, gui_type, var_type="string"):
+        return {"id": "light_1", "var_type": var_type, "gui_type": gui_type}
+
+    def test_set_ct_kelvin_and_presets_accepted_on_dimmer_and_rgb(self):
+        for gui in ("light_dimmer", "light_rgb"):
+            for val in ("set_ct 3000", "set_ct warm", "set_ct neutral", "set_ct cold"):
+                self.assertEqual(_validate_value(val, self._io(gui)), val)
+
+    def test_set_ct_garbage_refused(self):
+        for val in ("set_ct", "set_ct abc", "set_ct 0", "set_ct -5", "set_ct 3000.5",
+                    "set_ct hot", "set_ct 3000 4000", "set_ct 99999999999",
+                    "set_ct warm; rm", "SET_CT 3000"):
+            with self.assertRaises(ValueError, msg=val):
+                _validate_value(val, self._io("light_dimmer"))
+
+    def test_set_ct_refused_on_other_types(self):
+        for gui in ("light", "shutter", "switch"):
+            with self.assertRaises(ValueError, msg=gui):
+                _validate_value("set_ct 3000", self._io(gui))
+        with self.assertRaises(ValueError):
+            _validate_value("set_ct 3000", self._io("light_dimmer", "float"))
+
+    def test_other_dimmer_strings_unchanged(self):
+        self.assertEqual(_validate_value("50", self._io("light_dimmer")), "50")
+        self.assertEqual(_validate_value("toggle", self._io("light_dimmer")), "toggle")
+
+
 if __name__ == "__main__":
     unittest.main()

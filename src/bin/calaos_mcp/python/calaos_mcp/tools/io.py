@@ -25,7 +25,42 @@ def _normalise_bool(v: str) -> str:
     raise ValueError(f"Invalid boolean value: {v!r}. Use true/false.")
 
 
+_CT_GUI_TYPES = frozenset({"light_dimmer", "light_rgb"})
+_CT_PRESETS = frozenset({"warm", "neutral", "cold"})
+# Absent on lamps without color temperature support.
+_CT_FIELDS = ("color_temp", "color_temp_min", "color_temp_max", "color_mode")
+_CT_KELVIN = re.compile(r"[0-9]{1,6}")
+
+
+def _ct_field(key: str, raw):
+    # The server sends strings; kelvin fields are relayed as numbers, the mode
+    # as a sanitised string since it comes from the network.
+    if key == "color_mode":
+        return safety.wrap_untrusted(raw)
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return safety.wrap_untrusted(raw)
+
+
+def _validate_set_ct(value: str, io: dict) -> str:
+    # The server clamps to the lamp's color_temp_min/max; this only filters shape.
+    if io.get("gui_type") not in _CT_GUI_TYPES or io.get("var_type", "bool") != "string":
+        raise ValueError(
+            f"set_ct is only valid on a light_dimmer or light_rgb IO, not {io.get('id')!r}")
+    arg = value[len("set_ct"):]
+    if not value.startswith("set_ct") or not arg.startswith(" "):
+        raise ValueError("Expected 'set_ct <kelvin>' or 'set_ct warm|neutral|cold'")
+    arg = arg[1:]
+    if arg in _CT_PRESETS or (_CT_KELVIN.fullmatch(arg) and int(arg) > 0):
+        return value
+    raise ValueError(
+        f"Invalid set_ct argument {arg!r}: use a positive integer (kelvin) or warm/neutral/cold")
+
+
 def _validate_value(value: str, io: dict) -> str:
+    if value.lower().startswith("set_ct"):
+        return _validate_set_ct(value, io)
     var_type = io.get("var_type", "bool")
     if var_type == "bool":
         return _normalise_bool(value)
@@ -131,6 +166,9 @@ async def get_io_state(client, io_id: str) -> dict:
     home = await client.get_home()
     for io, _ in iter_ios(home):
         if io.get("id") == io_id:
+            for key in _CT_FIELDS:
+                if key in io:
+                    entry[key] = _ct_field(key, io[key])
             return _with_device(entry, io)
     return entry
 
@@ -225,6 +263,8 @@ async def set_io_state(client, io_id: str, value: str) -> dict:
     Args:
         io_id: The unique IO identifier. Must be a writable (rw=true) IO.
         value: New value. For bool IOs: 'true'/'false'. For numeric: a number.
+            On a light_dimmer or light_rgb IO: 'set_ct <kelvin>' or
+            'set_ct warm|neutral|cold' sets the color temperature.
     """
     # A write is the one place where a stale topology is not acceptable: the
     # protected outputs come from this very read.

@@ -523,7 +523,15 @@ La validation `set_io_state` (S14, `tools/io.py:27-48`) dépend du `var_type` :
   `"true"`/`"false"` ; tout le reste est refusé.
 - `float`, `int`, `double` — doivent parser en nombre **fini** : `inf`, `nan` et `1e999`
   (qui déborde en `inf`) sont refusés explicitement ; `int` exige en plus une valeur entière.
+- `set_ct <kelvin>` et `set_ct warm|neutral|cold` — acceptés, quel que soit le `var_type`,
+  uniquement sur un IO `gui_type` `light_dimmer` ou `light_rgb` (kelvin : entier positif de 6
+  chiffres au plus ; le serveur le ramène dans les bornes de la lampe). Toute autre forme
+  commençant par `set_ct` est refusée ;
 - tout autre type — ASCII imprimable et Latin-1 uniquement, **256 caractères maximum**.
+
+`get_io_state` relaie aussi, quand l'IO les porte, `color_temp`, `color_temp_min`,
+`color_temp_max` (entiers, en kelvin) et `color_mode` (`color` ou `temp`, chaîne sanitisée). Ils
+sont absents pour une lampe sans température de couleur.
 
 #### Devices dans le MCP (MCP-1)
 
