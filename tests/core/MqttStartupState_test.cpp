@@ -48,6 +48,7 @@
 #include "MqttBrokersList.h"
 #include "MqttCtrl.h"
 #include "MqttWire.h"
+#include "OutputLightDimmer.h"
 
 using namespace Calaos;
 using namespace CalaosTest;
@@ -336,6 +337,47 @@ TEST_F(MqttStartupStateTest, ReplyToTheStateRequestIsSilentForRules)
     brokerSays("t/l_rep", "{\"state\":\"OFF\"}", false, [&]() { return w.rules > 0; });
     EXPECT_FALSE(o->get_value_bool());
     EXPECT_EQ(2, w.changes);
+}
+
+TEST_F(MqttStartupStateTest, ColorTempLightLearnsItsStateOnEachReconnection)
+{
+    IOBase *o = make("MqttOutputLightDimmer", "ct_rec", {
+                                                            { "topic_pub", "t/ct_rec/set" },
+                                                            { "path", "brightness" },
+                                                            { "data", "{\"brightness\": \"__##VALUE##__\"}" },
+                                                            { "in_expr", "x / 2.54" },
+                                                            { "out_expr", "x * 2.54" },
+                                                            { "path_state", "state" },
+                                                            { "on_value", "ON" },
+                                                            { "off_value", "OFF" },
+                                                            { "path_color_temp", "color_temp" },
+                                                            { "topic_get", "t/ct_rec/get" },
+                                                        });
+    auto *light = dynamic_cast<OutputLightDimmer *>(o);
+    ASSERT_NE(nullptr, light);
+    Watch w("ct_rec");
+
+    const struct
+    {
+        int mired;
+        int kelvin;
+    } replies[] = { { 370, 2703 }, { 250, 4000 } };
+    for (const auto &reply: replies)
+    {
+        SCOPED_TRACE(reply.kelvin);
+        sidecarSends(MqttWire::encodeBrokerConnected());
+        Params pub;
+        ASSERT_TRUE(nextPublish(pub));
+        ASSERT_EQ("t/ct_rec/get", pub["topic"]);
+        EXPECT_EQ("{\"state\": \"\"}", pub["payload"]);
+
+        const int changes = w.changes;
+        brokerSays("t/ct_rec",
+                   "{\"brightness\":127,\"state\":\"ON\",\"color_temp\":" + std::to_string(reply.mired) + "}",
+                   false, [&]() { return light->getColorTemp() == reply.kelvin; });
+        EXPECT_EQ(changes + 1, w.changes);
+        EXPECT_EQ(0, w.rules);
+    }
 }
 
 TEST_F(MqttStartupStateTest, LiveLightMessageWithoutRequestFiresRules)

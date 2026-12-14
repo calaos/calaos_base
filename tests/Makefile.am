@@ -8814,11 +8814,13 @@ MQTT_STARTUP_STATE_OBJECTS = \
                   $(CALAOS_SERVER_BUILDDIR)/IO/InputString.$(OBJEXT) \
                   $(CALAOS_SERVER_BUILDDIR)/IO/InputSwitch.$(OBJEXT) \
                   $(CALAOS_SERVER_BUILDDIR)/IO/OutputLight.$(OBJEXT) \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/OutputLightDimmer.$(OBJEXT) \
                   $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttBrokerslist.$(OBJEXT) \
                   $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttCtrl.$(OBJEXT) \
                   $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttInputString.$(OBJEXT) \
                   $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttInputSwitch.$(OBJEXT) \
-                  $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttOutputLight.$(OBJEXT)
+                  $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttOutputLight.$(OBJEXT) \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttOutputLightDimmer.$(OBJEXT)
 core_MqttStartupState_test_LDADD = $(MQTT_STARTUP_STATE_OBJECTS) \
                   $(CORE_TEST_LDADD)
 core_MqttStartupState_test_DEPENDENCIES = $(MQTT_STARTUP_STATE_OBJECTS) \
