@@ -25,6 +25,7 @@
 
 #include "CalaosCoreFixture.h"
 #include "IOChangeHub.h"
+#include "ListeRule.h"
 
 #include <memory>
 #include <string>
@@ -389,6 +390,55 @@ TEST_F(IOChangeHubTest, CallbackWritingAnotherIoIsQueuedNotRecursive)
     EXPECT_EQ(log, (std::vector<std::string>{ "A", "OUT", "B", "C" }));
     EXPECT_EQ(maxDepth, 1);
     EXPECT_TRUE(io(ID_C)->get_value_bool());
+}
+
+TEST_F(IOChangeHubTest, StateSignalNotifiesSubscribersWithoutRunningRules)
+{
+    io(ID_B)->set_value(true);
+    ASSERT_NE(addSimpleRule("b_to_c", ID_B, "==", "true", ID_C, "true"), nullptr);
+
+    int hits = 0;
+    auto sb = hub().subscribe(ID_B, [&hits](IOBase &)
+                              {
+        hits++;
+    });
+
+    ListeRule::Instance().NotifyStateSignal(ID_B);
+
+    EXPECT_EQ(hits, 1);
+    EXPECT_FALSE(io(ID_C)->get_value_bool());
+}
+
+TEST_F(IOChangeHubTest, StateSignalDuringAMarchIsQueuedNotRecursive)
+{
+    io(ID_B)->set_value(true);
+    ASSERT_NE(addSimpleRule("a_to_out", ID_BOOL_IN, "==", "true", ID_BOOL_OUT, "true"), nullptr);
+    ASSERT_NE(addSimpleRule("b_to_c", ID_B, "==", "true", ID_C, "true"), nullptr);
+
+    std::vector<std::string> log;
+    int depth = 0, maxDepth = 0;
+    auto record = [&](const std::string &name)
+    {
+        return [&, name](IOBase &)
+        {
+            depth++;
+            maxDepth = std::max(maxDepth, depth);
+            log.push_back(name);
+            if (name == "A")
+                ListeRule::Instance().NotifyStateSignal(ID_B);
+            depth--;
+            };
+    };
+
+    auto sa = hub().subscribe(ID_BOOL_IN, record("A"));
+    auto sb = hub().subscribe(ID_B, record("B"));
+    auto so = hub().subscribe(ID_BOOL_OUT, record("OUT"));
+
+    io(ID_BOOL_IN)->set_value(true);
+
+    EXPECT_EQ(log, (std::vector<std::string>{ "A", "OUT", "B" }));
+    EXPECT_EQ(maxDepth, 1);
+    EXPECT_FALSE(io(ID_C)->get_value_bool());
 }
 
 TEST_F(IOChangeHubTest, RulesOfATriggerRunBeforeItsCallbacks)

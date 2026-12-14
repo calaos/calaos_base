@@ -257,9 +257,9 @@ void IOBase::EmitSignalIO()
         valueKnown = true;
     else
         markReading();
-    //Also notifies the IOChangeHub subscribers, from inside the rule march so
-    //that their writes are serialized with the rule actions.
-    ListeRule::Instance().ExecuteRuleSignal(get_param("id"));
+    //The IOChangeHub hears it from inside the rule march; a learnt state skips the rules.
+    if (quietRules) ListeRule::Instance().NotifyStateSignal(get_param("id"));
+    else ListeRule::Instance().ExecuteRuleSignal(get_param("id"));
     DataLogger::Instance().log(this);
 }
 

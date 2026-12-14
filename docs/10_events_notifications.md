@@ -370,6 +370,9 @@ IOChangeHub::Subscription sub =
 - **Ré-entrance.** Un IO écrit depuis un callback re-signale pendant la marche
   des règles : son déclencheur est mis dans `pendingTriggers`, comme celui d'une
   action de règle, puis traité en FIFO. Jamais de récursion.
+- **État appris.** `ListeRule::NotifyStateSignal(id)` appelle les abonnés sans
+  exécuter les règles (MQTT retenu, réponse à `topic_get`) ; pendant une marche,
+  il suit la même file `pendingTriggers`.
 - **État courant.** Le callback lit l'état **actuel** de l'IO, pas la valeur de
   l'écriture qui l'a déclenché : deux écritures mises en file donnent deux appels
   qui voient tous deux la dernière valeur.

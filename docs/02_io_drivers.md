@@ -544,12 +544,17 @@ broker rejoue ses messages retenus. Un message rejoué dit l'état courant, il n
 événement (dérivé, `IO/Mqtt/MqttIOBase.h`, `subscribeTopicSub`) :
 
 - `MqttInputSwitch`, `MqttInputString` : la valeur est mise à jour (connue des conditions) sans
-  `EventIOChanged` ni déclenchement de règle. `retained_events="true"` rétablit l'ancien
+  `EventIOChanged` ni déclenchement de règle ; les devices (`IOChangeHub`, par exemple la relecture
+  du mode d'un climat) et le DataLogger l'apprennent. `retained_events="true"` rétablit l'ancien
   comportement : le message rejoué est annoncé et déclenche les règles. Défaut `false` : un bouton
   zigbee2mqtt dont l'`action` est retenue ne rejoue plus son dernier appui à chaque redémarrage.
 - `MqttOutputLight`, `MqttOutputLightDimmer`, `MqttOutputLightRGB` : l'état rejoué est annoncé
-  aux clients (`EventIOChanged`) mais ne déclenche pas les règles.
+  aux clients (`EventIOChanged`) et aux devices, mais ne déclenche pas les règles.
 - Les autres types MQTT ne changent pas.
+
+Seules les règles sont sautées : l'IO signale par `EmitSignalIO()` avec `IOBase::quietRules`, qui
+appelle `ListeRule::NotifyStateSignal(id)` au lieu de `ExecuteRuleSignal(id)`. Ce n'est pas une
+lecture datée (`IOBase::replayed`).
 
 Les mêmes lampes demandent leur état à l'appareil quand `topic_get` est donné : à chaque
 connexion, le sous-processus envoie au serveur `{"action": "connected"}` après son abonnement à

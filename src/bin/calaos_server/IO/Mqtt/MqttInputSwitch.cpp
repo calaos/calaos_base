@@ -45,7 +45,7 @@ MqttInputSwitch::MqttInputSwitch(Params &p):
         if (learningState)
         {
             value = readValue();
-            setValueKnown();
+            EmitSignalIO();
         }
         else
             hasChanged();

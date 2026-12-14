@@ -89,10 +89,10 @@ protected:
      */
     bool execInProgress = false;
 
-    //Trigger ids signalled while a march was running. They are executed by the
-    //outermost march when it releases the lock: no idler, so no busy wait, and
-    //nothing is executed on top of a running march.
-    std::deque<std::string> pendingTriggers;
+    //Trigger ids signalled while a march was running, executed by the outermost
+    //march when it releases the lock: nothing runs on top of a running march.
+    //second == false: notify the IOChangeHub only, the rules do not run.
+    std::deque<std::pair<std::string, bool>> pendingTriggers;
 
     //One march over the rule list for a single trigger id
     void executeTrigger(const std::string &id);
@@ -228,6 +228,10 @@ public:
      * turns it into the startup report and the mail/push configuration alert,
      * so a disabled rule is visible without reading the log file. */
     vector<Rule *> getDisabledRules() const;
+
+    //Tells the IOChangeHub subscribers about `id` without running the rules:
+    //a state was learnt, nothing happened. Queued behind a running march.
+    void NotifyStateSignal(const std::string &id);
 };
 
 }

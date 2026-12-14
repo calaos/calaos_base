@@ -27,8 +27,10 @@
  *
  * Same stand-in sidecar as core/MqttOutputLightDimmer_test: frames the server
  * writes are the publishes, frames written here come from the "broker".
- * "Fires rules" is observed through IOChangeHub, which ListeRule notifies on
- * every rule signal; "tells the clients" through EventIOChanged.
+ * "Fires rules" is observed through a rule counting the changes of the IO,
+ * "tells the devices" through IOChangeHub, "tells the clients" through
+ * EventIOChanged: a learnt state reaches the devices and the clients, not the
+ * rules.
  */
 
 #include <gtest/gtest.h>
@@ -172,19 +174,21 @@ void brokerSays(const std::string &topic, const std::string &payload, bool retai
                                   300);
 }
 
-//Rule signals and client notifications of one IO.
+//Rule runs, device notifications and client notifications of one IO.
 struct Watch
 {
-    int rules = 0;
+    IOBase *ruleRuns;
+    int hub = 0;
     int changes = 0;
-    IOChangeHub::Subscription hub;
+    IOChangeHub::Subscription hubSub;
     sigc::connection events;
 
-    explicit Watch(const std::string &id)
+    Watch(const std::string &id, IOBase *ruleRuns):
+        ruleRuns(ruleRuns)
     {
-        hub = IOChangeHub::Instance().subscribe(id, [this](IOBase &)
-                                                {
-            rules++;
+        hubSub = IOChangeHub::Instance().subscribe(id, [this](IOBase &)
+                                                   {
+            hub++;
         });
         events = EventManager::Instance().newEvent.connect([this, id](const CalaosEvent &ev)
                                                            {
@@ -194,6 +198,8 @@ struct Watch
         });
     }
     ~Watch() { events.disconnect(); }
+
+    int rules() const { return (int)ruleRuns->get_value_double(); }
 };
 
 } //namespace
@@ -245,27 +251,40 @@ protected:
         extra.Add("data", "{\"state\": \"__##VALUE##__\"}");
         return make("MqttOutputLight", id, extra);
     }
+
+    //Counter incremented by a rule on every change of `id`.
+    static IOBase *ruleRuns(const std::string &id)
+    {
+        IOBase *runs = createInternalIO("InternalInt", id + "_runs", id + "_runs");
+        if (!runs || !addSimpleRule("count_" + id, id, "==", "changed", id + "_runs", "inc 1"))
+            return nullptr;
+        return runs;
+    }
 };
 
 TEST_F(MqttStartupStateTest, RetainedSwitchReplayIsSilentLiveMessageFires)
 {
     IOBase *o = makeSwitch("s_ret");
     ASSERT_NE(nullptr, o);
-    Watch w("s_ret");
+    IOBase *runs = ruleRuns("s_ret");
+    ASSERT_NE(nullptr, runs);
+    Watch w("s_ret", runs);
 
     brokerSays("t/s_ret", "ON", true, [&]()
                {
         return o->get_value_bool();
     });
-    EXPECT_EQ(0, w.rules);
+    EXPECT_EQ(0, w.rules());
+    EXPECT_EQ(1, w.hub);
     EXPECT_EQ(0, w.changes);
 
     brokerSays("t/s_ret", "OFF", false, [&]()
                {
-        return w.rules > 0;
+        return w.rules() > 0;
     });
     EXPECT_FALSE(o->get_value_bool());
-    EXPECT_EQ(1, w.rules);
+    EXPECT_EQ(1, w.rules());
+    EXPECT_EQ(2, w.hub);
     EXPECT_EQ(1, w.changes);
 }
 
@@ -273,13 +292,16 @@ TEST_F(MqttStartupStateTest, RetainedEventsOptInKeepsTheReplayAsAnEvent)
 {
     IOBase *o = makeSwitch("s_opt", { { "retained_events", "true" } });
     ASSERT_NE(nullptr, o);
-    Watch w("s_opt");
+    IOBase *runs = ruleRuns("s_opt");
+    ASSERT_NE(nullptr, runs);
+    Watch w("s_opt", runs);
 
     brokerSays("t/s_opt", "ON", true, [&]()
                {
-        return w.rules > 0;
+        return w.rules() > 0;
     });
     EXPECT_TRUE(o->get_value_bool());
+    EXPECT_EQ(1, w.hub);
     EXPECT_EQ(1, w.changes);
 }
 
@@ -287,35 +309,43 @@ TEST_F(MqttStartupStateTest, RetainedStringReplayIsSilentLiveMessageFires)
 {
     IOBase *o = make("MqttInputString", "str_ret", {});
     ASSERT_NE(nullptr, o);
-    Watch w("str_ret");
+    IOBase *runs = ruleRuns("str_ret");
+    ASSERT_NE(nullptr, runs);
+    Watch w("str_ret", runs);
 
     brokerSays("t/str_ret", "hello", true, [&]()
                {
         return o->get_value_string() == "hello";
     });
-    EXPECT_EQ(0, w.rules);
+    EXPECT_EQ(0, w.rules());
+    EXPECT_EQ(1, w.hub);
     EXPECT_EQ(0, w.changes);
 
     brokerSays("t/str_ret", "world", false, [&]()
                {
-        return w.rules > 0;
+        return w.rules() > 0;
     });
     EXPECT_EQ("world", o->get_value_string());
+    EXPECT_EQ(1, w.rules());
+    EXPECT_EQ(2, w.hub);
     EXPECT_EQ(1, w.changes);
 }
 
-TEST_F(MqttStartupStateTest, RetainedLightReplayTellsClientsButNotRules)
+TEST_F(MqttStartupStateTest, RetainedLightReplayTellsDevicesAndClientsButNotRules)
 {
     IOBase *o = makeLight("l_ret");
     ASSERT_NE(nullptr, o);
-    Watch w("l_ret");
+    IOBase *runs = ruleRuns("l_ret");
+    ASSERT_NE(nullptr, runs);
+    Watch w("l_ret", runs);
 
     brokerSays("t/l_ret", "{\"state\":\"ON\"}", true, [&]()
                {
         return w.changes > 0;
     });
     EXPECT_TRUE(o->get_value_bool());
-    EXPECT_EQ(0, w.rules);
+    EXPECT_EQ(0, w.rules());
+    EXPECT_EQ(1, w.hub);
 }
 
 TEST_F(MqttStartupStateTest, LightsWithTopicGetAreAskedOnEveryConnection)
@@ -343,11 +373,30 @@ TEST_F(MqttStartupStateTest, LightsWithTopicGetAreAskedOnEveryConnection)
     }
 }
 
+TEST_F(MqttStartupStateTest, QuickReconnectionAsksEachLightOnce)
+{
+    ASSERT_NE(nullptr, makeLight("l_q1", { { "topic_get", "t/l_q1/get" } }));
+    ASSERT_NE(nullptr, makeLight("l_q2", { { "topic_get", "t/l_q2/get" } }));
+
+    //The second connection cancels the round the first one started.
+    sidecarSends(MqttWire::encodeBrokerConnected());
+    sidecarSends(MqttWire::encodeBrokerConnected());
+
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("t/l_q1/get", pub["topic"]);
+    ASSERT_TRUE(nextPublish(pub));
+    EXPECT_EQ("t/l_q2/get", pub["topic"]);
+    EXPECT_FALSE(nextPublish(pub, 500)) << "unexpected publish on " << pub["topic"];
+}
+
 TEST_F(MqttStartupStateTest, ReplyToTheStateRequestIsSilentForRules)
 {
     IOBase *o = makeLight("l_rep", { { "topic_get", "t/l_rep/get" } });
     ASSERT_NE(nullptr, o);
-    Watch w("l_rep");
+    IOBase *runs = ruleRuns("l_rep");
+    ASSERT_NE(nullptr, runs);
+    Watch w("l_rep", runs);
 
     sidecarSends(MqttWire::encodeBrokerConnected());
     Params pub;
@@ -359,14 +408,17 @@ TEST_F(MqttStartupStateTest, ReplyToTheStateRequestIsSilentForRules)
         return w.changes > 0;
     });
     EXPECT_TRUE(o->get_value_bool());
-    EXPECT_EQ(0, w.rules);
+    EXPECT_EQ(0, w.rules());
+    EXPECT_EQ(1, w.hub);
 
     //Only the first message answers the request: the next one is a real change.
     brokerSays("t/l_rep", "{\"state\":\"OFF\"}", false, [&]()
                {
-        return w.rules > 0;
+        return w.rules() > 0;
     });
     EXPECT_FALSE(o->get_value_bool());
+    EXPECT_EQ(1, w.rules());
+    EXPECT_EQ(2, w.hub);
     EXPECT_EQ(2, w.changes);
 }
 
@@ -386,7 +438,9 @@ TEST_F(MqttStartupStateTest, ColorTempLightLearnsItsStateOnEachReconnection)
                                                         });
     auto *light = dynamic_cast<OutputLightDimmer *>(o);
     ASSERT_NE(nullptr, light);
-    Watch w("ct_rec");
+    IOBase *runs = ruleRuns("ct_rec");
+    ASSERT_NE(nullptr, runs);
+    Watch w("ct_rec", runs);
 
     const struct
     {
@@ -403,6 +457,7 @@ TEST_F(MqttStartupStateTest, ColorTempLightLearnsItsStateOnEachReconnection)
         EXPECT_EQ("{\"state\": \"\"}", pub["payload"]);
 
         const int changes = w.changes;
+        const int hub = w.hub;
         brokerSays("t/ct_rec",
                    "{\"brightness\":127,\"state\":\"ON\",\"color_temp\":" + std::to_string(reply.mired) + "}",
                    false, [&]()
@@ -410,7 +465,8 @@ TEST_F(MqttStartupStateTest, ColorTempLightLearnsItsStateOnEachReconnection)
             return light->getColorTemp() == reply.kelvin;
         });
         EXPECT_EQ(changes + 1, w.changes);
-        EXPECT_EQ(0, w.rules);
+        EXPECT_EQ(hub + 1, w.hub);
+        EXPECT_EQ(0, w.rules());
     }
 }
 
@@ -418,13 +474,17 @@ TEST_F(MqttStartupStateTest, LiveLightMessageWithoutRequestFiresRules)
 {
     IOBase *o = makeLight("l_live", { { "topic_get", "t/l_live/get" } });
     ASSERT_NE(nullptr, o);
-    Watch w("l_live");
+    IOBase *runs = ruleRuns("l_live");
+    ASSERT_NE(nullptr, runs);
+    Watch w("l_live", runs);
 
     brokerSays("t/l_live", "{\"state\":\"ON\"}", false, [&]()
                {
-        return w.rules > 0;
+        return w.rules() > 0;
     });
     EXPECT_TRUE(o->get_value_bool());
+    EXPECT_EQ(1, w.rules());
+    EXPECT_EQ(1, w.hub);
     EXPECT_EQ(1, w.changes);
 }
 
@@ -441,7 +501,9 @@ TEST_F(MqttStartupStateTest, UnansweredStateRequestExpires)
 {
     IOBase *o = makeLight("l_late", { { "topic_get", "t/l_late/get" } });
     ASSERT_NE(nullptr, o);
-    Watch w("l_late");
+    IOBase *runs = ruleRuns("l_late");
+    ASSERT_NE(nullptr, runs);
+    Watch w("l_late", runs);
 
     sidecarSends(MqttWire::encodeBrokerConnected());
     Params pub;
@@ -457,8 +519,9 @@ TEST_F(MqttStartupStateTest, UnansweredStateRequestExpires)
 
     brokerSays("t/l_late", "{\"state\":\"ON\"}", false, [&]()
                {
-        return w.rules > 0;
+        return w.rules() > 0;
     });
     EXPECT_TRUE(o->get_value_bool());
-    EXPECT_EQ(1, w.rules);
+    EXPECT_EQ(1, w.rules());
+    EXPECT_EQ(1, w.hub);
 }

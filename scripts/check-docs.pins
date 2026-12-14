@@ -254,8 +254,8 @@ docs/03_rules_engine.md	1	ListeRule.cpp:242-243	45a944148413	if (rule->isDisable
 docs/03_rules_engine.md	1	ListeRule.cpp:287-299	ee73dab55226	ConditionScript *script_cond = dynamic_cast<ConditionScript 
 docs/03_rules_engine.md	1	ListeRule.cpp:317-336	c1cceb4c50c3	void ListeRule::executeTrigger(const string &id) { cDebugDom
 docs/03_rules_engine.md	1	ListeRule.cpp:338-350	4a046367c67e	void ListeRule::dispatchAsyncRule(Rule *rule, const string &
-docs/03_rules_engine.md	1	ListeRule.cpp:383-392	a637a20dda1e	void ListeRule::drainPendingTriggers() { while (!pendingTrig
-docs/03_rules_engine.md	1	ListeRule.cpp:394-414	27acb8f49a12	void ListeRule::ExecuteRuleSignal(std::string id) { if (exec
+docs/03_rules_engine.md	1	ListeRule.cpp:383-392	28d6ebae8754	void ListeRule::drainPendingTriggers() { while (!pendingTrig
+docs/03_rules_engine.md	1	ListeRule.cpp:394-414	8bc66934aecc	void ListeRule::ExecuteRuleSignal(std::string id) { if (exec
 docs/03_rules_engine.md	1	ListeRule.cpp:443-467	ab75e2315c23	if (policy == RuleDetachPolicy::Destroy) { //Remove() erases
 docs/03_rules_engine.md	1	ListeRule.cpp:470-493	c1124bae738a	void ListeRule::ExecuteStartRules() { for (uint i = 0;i < ru
 docs/03_rules_engine.md	1	ListeRule.cpp:476-486	f88049d8194e	//E4.2e: a disabled rule does not run at startup either (Exe
@@ -271,7 +271,7 @@ docs/03_rules_engine.md	1	ListeRule.h:214-222	f9c1583bf502	//NON-OWNING pointers
 docs/03_rules_engine.md	1	ListeRule.h:230	46aac2ebca09	vector<Rule *> getDisabledRules() const;
 docs/03_rules_engine.md	1	ListeRule.h:50-70	c5a2b48df27a	* no `delete` left here. * * `rules` is and stays a plain ve
 docs/03_rules_engine.md	1	ListeRule.h:57-76	3791d4be3d78	* `rules_scenarios` is a NON-OWNING index over the very same
-docs/03_rules_engine.md	1	ListeRule.h:95	f2bb19464535	std::deque<std::string> pendingTriggers;
+docs/03_rules_engine.md	1	ListeRule.h:95	83bac1d42723	std::deque<std::pair<std::string, bool>> pendingTriggers;
 docs/03_rules_engine.md	1	Rule.cpp:120-138	7f8c865bde42	bool Rule::Execute() { //E4.2e: a rule missing one of its IO
 docs/03_rules_engine.md	1	Rule.cpp:124-130	3a6a2d779b3f	if (isDisabled()) { cWarningDom("rule") << "Rule(" << get_pa
 docs/03_rules_engine.md	1	Rule.cpp:140-166	59ff72a44b45	bool Rule::CheckConditions() { /* E4.2e: fail closed. This i
@@ -317,11 +317,11 @@ docs/03_rules_engine.md	2	ConditionOutput.cpp:299-313	7e62bb7da4f3	bool Conditio
 docs/03_rules_engine.md	2	ConditionStd.cpp:519-542	05afbe890450	bool ConditionStd::SaveToXml(pugi::xml_node node) { pugi::xm
 docs/03_rules_engine.md	2	ListeRule.cpp:317-336	c1cceb4c50c3	void ListeRule::executeTrigger(const string &id) { cDebugDom
 docs/03_rules_engine.md	2	ListeRule.cpp:338-350	4a046367c67e	void ListeRule::dispatchAsyncRule(Rule *rule, const string &
-docs/03_rules_engine.md	2	ListeRule.cpp:383-392	a637a20dda1e	void ListeRule::drainPendingTriggers() { while (!pendingTrig
-docs/03_rules_engine.md	2	ListeRule.cpp:394-414	27acb8f49a12	void ListeRule::ExecuteRuleSignal(std::string id) { if (exec
+docs/03_rules_engine.md	2	ListeRule.cpp:383-392	28d6ebae8754	void ListeRule::drainPendingTriggers() { while (!pendingTrig
+docs/03_rules_engine.md	2	ListeRule.cpp:394-414	8bc66934aecc	void ListeRule::ExecuteRuleSignal(std::string id) { if (exec
 docs/03_rules_engine.md	2	Rule.cpp:357-375	7bf699f0ed72	bool Rule::SaveToXml(pugi::xml_node node) { pugi::xml_node r
 docs/03_rules_engine.md	2	Rule.h:106-109	d2008ad912e9	* NOT persisted: `disabled` is derived from the config at ev
-docs/03_rules_engine.md	3	ListeRule.cpp:394-414	27acb8f49a12	void ListeRule::ExecuteRuleSignal(std::string id) { if (exec
+docs/03_rules_engine.md	3	ListeRule.cpp:394-414	8bc66934aecc	void ListeRule::ExecuteRuleSignal(std::string id) { if (exec
 docs/04_scenarios.md	1	ActionStd.cpp:363-375	a96b5d0339ac	//The id IS the reference: saving resolves nothing, so an ac
 docs/04_scenarios.md	1	AutoScenario.cpp:116-128	d548f63829ad	bool AutoScenario::hasLegacyRules() const { /* On the very f
 docs/04_scenarios.md	1	AutoScenario.cpp:118-122	d2e07db6dcf5	/* On the very first startup of a configuration written befo
@@ -1070,7 +1070,7 @@ docs/10_events_notifications.md	1	EventManager.cpp:36-59	94dc94a886da	void Event
 docs/10_events_notifications.md	1	EventManager.cpp:38-42	fc135aca5a4b	if (ev.getType() == CalaosEvent::EventUnkown) { cWarning() <
 docs/10_events_notifications.md	1	EventManager.cpp:61-98	c5aff3f20753	} eventsQueue.push(ev); //Write events to the history logger
 docs/10_events_notifications.md	1	EventManager.h:37-71	13733b1e46ed	enum { EventUnkown = 0, EventIOAdded, EventIODeleted, EventI
-docs/10_events_notifications.md	1	IOBase.cpp:249-333	82f9d4a04980	return true; } void IOBase::EmitSignalIO() { cDebugDom("ioba
+docs/10_events_notifications.md	1	IOBase.cpp:249-333	a7f3ab0028ce	return true; } void IOBase::EmitSignalIO() { cDebugDom("ioba
 docs/10_events_notifications.md	1	IOBase.cpp:361-375	bbf5a5beea77	//Add() is the correct way, and makes the 24h throttle work.
 docs/10_events_notifications.md	1	JsonApi.cpp:1885	e5c3be79eca7	*/
 docs/10_events_notifications.md	1	JsonApi.cpp:2038	3599d6c2ea24	* nobody looked); Params::toJson() keeps the bytes and the e

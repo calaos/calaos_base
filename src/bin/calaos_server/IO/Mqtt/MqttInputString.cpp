@@ -52,7 +52,7 @@ void MqttInputString::readValue()
     {
         value = v;
         if (learningState)
-            setValueKnown();
+            EmitSignalIO();
         else
             emitChange();
     }

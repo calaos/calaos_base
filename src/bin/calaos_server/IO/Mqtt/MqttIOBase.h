@@ -78,18 +78,21 @@ protected:
 
     /* With quietStateSync, a message that only tells the current state - a
      * retained one replayed by the broker, or the answer to a state request -
-     * updates the value without running the rules: nothing happened. */
+     * does not run the rules: nothing happened. Devices (IOChangeHub) still
+     * learn the state. */
     bool quietStateSync = false;
     bool learningState = false;
 
     void EmitSignalIO() override
     {
-        if (learningState)
+        if (!learningState)
         {
-            this->setValueKnown();
+            ThinIo<IoBaseT>::EmitSignalIO();
             return;
         }
+        this->replayed = this->quietRules = true;
         ThinIo<IoBaseT>::EmitSignalIO();
+        this->replayed = this->quietRules = false;
     }
 
     static void retainedEventsDoc(IODoc *ioDoc)
