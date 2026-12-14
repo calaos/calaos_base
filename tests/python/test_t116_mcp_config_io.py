@@ -98,8 +98,22 @@ class IoNumericValidationTest(unittest.TestCase):
 
 
 class IoSetColorTempTest(unittest.TestCase):
-    def _io(self, gui_type, var_type="string"):
-        return {"id": "light_1", "var_type": var_type, "gui_type": gui_type}
+    def _io(self, gui_type, var_type="string", ct=True):
+        io = {"id": "light_1", "var_type": var_type, "gui_type": gui_type}
+        if ct:
+            io.update(color_temp_min=2700, color_temp_max=6500)
+        return io
+
+    def test_set_ct_refused_without_ct_bounds(self):
+        for gui in ("light_dimmer", "light_rgb"):
+            with self.assertRaisesRegex(ValueError, "color temperature"):
+                _validate_value("set_ct warm", self._io(gui, ct=False))
+
+    def test_set_ct_refused_with_a_single_bound(self):
+        io = self._io("light_dimmer", ct=False)
+        io["color_temp_min"] = 2700
+        with self.assertRaises(ValueError):
+            _validate_value("set_ct 3000", io)
 
     def test_set_ct_kelvin_and_presets_accepted_on_dimmer_and_rgb(self):
         for gui in ("light_dimmer", "light_rgb"):
