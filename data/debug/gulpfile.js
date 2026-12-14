@@ -1,7 +1,7 @@
 var gulp = require('gulp');
 var fs = require('fs');
 var path = require('path');
-var Transform = require('stream').Transform;
+var stream = require('stream');
 var cleanCSS = require('gulp-clean-css');
 var htmlmin = require('gulp-html-minifier-terser');
 var terser = require('gulp-terser');
@@ -50,7 +50,7 @@ gulp.task('vendor-js', function () {
 // Replace each build block with a single tag pointing at its vendor bundle.
 function replaceBuildBlocks() {
     var block = /<!--\s*build:(css|js)\(\.\)\s+(\S+)\s*-->([\s\S]*?)<!--\s*endbuild\s*-->/g;
-    return new Transform({
+    return new stream.Transform({
         objectMode: true,
         transform: function (file, enc, cb) {
             var html = file.contents.toString();
@@ -80,11 +80,15 @@ gulp.task('css', function () {
         .pipe(gulp.dest('dist/styles'));
 });
 
-gulp.task('html', function () {
-    return gulp.src('app/**/*.html')
-        .pipe(replaceBuildBlocks())
-        .pipe(htmlmin({ collapseWhitespace: true }))
-        .pipe(gulp.dest('dist'));
+// pipeline, not .pipe(): .pipe() does not forward the replaceBuildBlocks error,
+// and gulp would end the build without failing.
+gulp.task('html', function (done) {
+    stream.pipeline(
+        gulp.src('app/**/*.html'),
+        replaceBuildBlocks(),
+        htmlmin({ collapseWhitespace: true }),
+        gulp.dest('dist'),
+        done);
 });
 
 // Minify JS
