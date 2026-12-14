@@ -33,18 +33,23 @@ gulp.task('clean', function (done) {
     done();
 });
 
-gulp.task('vendor-css', function () {
-    return gulp.src(vendor['styles/vendor.css'])
-        .pipe(concat('vendor.css'))
-        .pipe(cleanCSS())
-        .pipe(gulp.dest('dist/styles'));
+// pipeline, not .pipe(): a cleanCSS/terser error must reach gulp as a failure.
+gulp.task('vendor-css', function (done) {
+    stream.pipeline(
+        gulp.src(vendor['styles/vendor.css']),
+        concat('vendor.css'),
+        cleanCSS(),
+        gulp.dest('dist/styles'),
+        done);
 });
 
-gulp.task('vendor-js', function () {
-    return gulp.src(vendor['scripts/vendor.js'])
-        .pipe(concat('vendor.js'))
-        .pipe(terser())
-        .pipe(gulp.dest('dist/scripts'));
+gulp.task('vendor-js', function (done) {
+    stream.pipeline(
+        gulp.src(vendor['scripts/vendor.js']),
+        concat('vendor.js'),
+        terser(),
+        gulp.dest('dist/scripts'),
+        done);
 });
 
 // Replace each build block with a single tag pointing at its vendor bundle.
@@ -64,6 +69,9 @@ function replaceBuildBlocks() {
                     return type === 'css' ? '<link rel="stylesheet" href="' + target + '">'
                         : '<script src="' + target + '"></script>';
                 });
+                // A block the regex did not match (typo, missing "(.)") or a stray vendor ref.
+                if (/build:|endbuild|node_modules\//.test(html))
+                    throw new Error(file.relative + ': leftover build block or node_modules/ reference in output');
             } catch (err) {
                 return cb(err);
             }
