@@ -1,18 +1,77 @@
 var gulp = require('gulp');
-var clean = require('gulp-clean');
+var fs = require('fs');
+var path = require('path');
+var Transform = require('stream').Transform;
 var cleanCSS = require('gulp-clean-css');
 var htmlmin = require('gulp-html-minifier-terser');
 var terser = require('gulp-terser');
 var concat = require('gulp-concat');
-var useref = require('gulp-useref');
-var gulpif = require('gulp-if');
 var browserSync = require('browser-sync').create();
 
+// Vendor bundles, in the order of the <!-- build:... --> blocks of app/*.html.
+// The html task fails if a block no longer lists exactly these files.
+var vendor = {
+    'styles/vendor.css': [
+        'node_modules/bootstrap/dist/css/bootstrap.css',
+        'node_modules/highlight.js/styles/base16/humanoid-light.css'
+    ],
+    'scripts/vendor.js': [
+        'node_modules/jquery/dist/jquery.js',
+        'node_modules/bootstrap/dist/js/bootstrap.bundle.js'
+    ]
+};
+
 // Clean dist folder. dist/Makefile.am is hand-written and tracked: keep it.
-gulp.task('clean', function () {
-    return gulp.src(['dist/**', '!dist', '!dist/Makefile.am'], { allowEmpty: true, read: false })
-        .pipe(clean());
+gulp.task('clean', function (done) {
+    if (fs.existsSync('dist')) {
+        fs.readdirSync('dist')
+            .filter(function (name) { return name !== 'Makefile.am'; })
+            .forEach(function (name) {
+                fs.rmSync(path.join('dist', name), { recursive: true, force: true });
+            });
+    }
+    done();
 });
+
+gulp.task('vendor-css', function () {
+    return gulp.src(vendor['styles/vendor.css'])
+        .pipe(concat('vendor.css'))
+        .pipe(cleanCSS())
+        .pipe(gulp.dest('dist/styles'));
+});
+
+gulp.task('vendor-js', function () {
+    return gulp.src(vendor['scripts/vendor.js'])
+        .pipe(concat('vendor.js'))
+        .pipe(terser())
+        .pipe(gulp.dest('dist/scripts'));
+});
+
+// Replace each build block with a single tag pointing at its vendor bundle.
+function replaceBuildBlocks() {
+    var block = /<!--\s*build:(css|js)\(\.\)\s+(\S+)\s*-->([\s\S]*?)<!--\s*endbuild\s*-->/g;
+    return new Transform({
+        objectMode: true,
+        transform: function (file, enc, cb) {
+            var html = file.contents.toString();
+            try {
+                html = html.replace(block, function (all, type, target, body) {
+                    var refs = [];
+                    body.replace(/(?:href|src)="\/?([^"]+)"/g, function (m, ref) { refs.push(ref); });
+                    if (!vendor[target] || refs.join('\n') !== vendor[target].join('\n'))
+                        throw new Error(file.relative + ': build block ' + target +
+                            ' does not match the vendor list of gulpfile.js');
+                    return type === 'css' ? '<link rel="stylesheet" href="' + target + '">'
+                        : '<script src="' + target + '"></script>';
+                });
+            } catch (err) {
+                return cb(err);
+            }
+            file.contents = Buffer.from(html);
+            cb(null, file);
+        }
+    });
+}
 
 // Minify CSS
 gulp.task('css', function () {
@@ -21,13 +80,10 @@ gulp.task('css', function () {
         .pipe(gulp.dest('dist/styles'));
 });
 
-// Process HTML with useref and minify
 gulp.task('html', function () {
     return gulp.src('app/**/*.html')
-        .pipe(useref())
-        .pipe(gulpif('*.js', terser()))
-        .pipe(gulpif('*.css', cleanCSS()))
-        .pipe(gulpif('*.html', htmlmin({ collapseWhitespace: true })))
+        .pipe(replaceBuildBlocks())
+        .pipe(htmlmin({ collapseWhitespace: true }))
         .pipe(gulp.dest('dist'));
 });
 
@@ -56,7 +112,7 @@ gulp.task('serve', function () {
 });
 
 // Build task
-gulp.task('build', gulp.series('clean', 'css', 'js', 'html'));
+gulp.task('build', gulp.series('clean', gulp.parallel('css', 'js', 'vendor-css', 'vendor-js', 'html')));
 
 // Default task
 gulp.task('default', gulp.series('build', 'serve'));
