@@ -4216,7 +4216,10 @@ TEST_F(AdminEventsTest, APushRetryNeedsNoStream)
     startEvents();
     //connected() is the client's view: the fake registers its stream after copying the pending
     //alerts, so an alert raised in between would reach neither path
-    ASSERT_TRUE(pumpUntil([]() { return fakeDaemon.openEvents() >= 1; }));
+    ASSERT_TRUE(pumpUntil([]()
+                          {
+        return fakeDaemon.openEvents() >= 1;
+    }));
 
     fakeDaemon.raiseAlert("admin_reset", "0000000000000c57");
     ASSERT_TRUE(pumpUntil([&]()
