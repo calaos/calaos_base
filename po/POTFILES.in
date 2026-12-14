@@ -113,6 +113,7 @@
 ./src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp
 ./src/bin/calaos_server/IO/Mqtt/MqttCtrl.h
 ./src/bin/calaos_server/IO/Mqtt/MqttExternProc_main.cpp
+./src/bin/calaos_server/IO/Mqtt/MqttIOBase.h
 ./src/bin/calaos_server/IO/Mqtt/MqttInputAnalog.cpp
 ./src/bin/calaos_server/IO/Mqtt/MqttInputAnalog.h
 ./src/bin/calaos_server/IO/Mqtt/MqttInputString.cpp

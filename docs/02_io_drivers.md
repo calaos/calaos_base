@@ -537,6 +537,35 @@ laisse l'IO sans mise à jour d'état.
 l'extinction est donc **déduite d'un retour de couleur noire**
 (dérivé, [IO/Mqtt/MqttOutputLightRGB.cpp:35-36](../src/bin/calaos_server/IO/Mqtt/MqttOutputLightRGB.cpp)).
 
+### État au démarrage : messages retenus et requête d'état
+
+À chaque connexion au broker (démarrage, ou reconnexion : le sous-processus est relancé), le
+broker rejoue ses messages retenus. Un message rejoué dit l'état courant, il ne signale aucun
+événement (dérivé, `IO/Mqtt/MqttIOBase.h`, `subscribeTopicSub`) :
+
+- `MqttInputSwitch`, `MqttInputString` : la valeur est mise à jour (connue des conditions) sans
+  `EventIOChanged` ni déclenchement de règle. `retained_events="true"` rétablit l'ancien
+  comportement : le message rejoué est annoncé et déclenche les règles. Défaut `false` : un bouton
+  zigbee2mqtt dont l'`action` est retenue ne rejoue plus son dernier appui à chaque redémarrage.
+- `MqttOutputLight`, `MqttOutputLightDimmer`, `MqttOutputLightRGB` : l'état rejoué est annoncé
+  aux clients (`EventIOChanged`) mais ne déclenche pas les règles.
+- Les autres types MQTT ne changent pas.
+
+Les mêmes lampes demandent leur état à l'appareil quand `topic_get` est donné : à chaque
+connexion, le sous-processus envoie au serveur `{"action": "connected"}` après son abonnement à
+`#`, et le serveur publie `data_get` (défaut `{"state": ""}`) sur `topic_get`, une lampe toutes
+les 100 ms, la première 100 ms après la connexion. Le premier message non retenu reçu sur
+`topic_sub` dans les 5 s qui suivent est la réponse : il met l'état à jour comme un message
+retenu, sans règle. Sans `topic_get` (MQTT générique), rien n'est demandé. Limites : une IO créée
+après la connexion n'est interrogée qu'à la reconnexion suivante, et un vrai changement reçu
+avant la réponse dans la fenêtre de 5 s est traité comme la réponse.
+
+```xml
+<calaos:output type="MqttOutputLight" name="Lampe" topic_pub="zigbee2mqtt/lampe/set"
+  topic_sub="zigbee2mqtt/lampe" path="state" on_value="ON" off_value="OFF"
+  data="{&quot;state&quot;: &quot;__##VALUE##__&quot;}" topic_get="zigbee2mqtt/lampe/get"/>
+```
+
 ### Payloads non-UTF8
 
 Un payload binaire était auparavant **supprimé en silence**. Il est désormais délivré, chaque

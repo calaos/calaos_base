@@ -311,6 +311,11 @@ sérialisés en JSON et donnés au sous-processus comme **unique argument de lig
 {"topic": "capteurs/temp", "payload": "21.5"}
 ```
 
+Un message rejoué par le broker porte en plus `"retain": true`. À chaque connexion au broker,
+une fois `#` souscrit, le sous-processus envoie `{"action": "connected"}` : le serveur y
+répond par les requêtes d'état des lampes qui ont un `topic_get` (voir docs/02, « État au
+démarrage »).
+
 **Il n'existe pas de message d'abonnement.** Le sous-processus s'abonne à `#` — c'est-à-dire
 à **tout le broker** — dès la connexion (`MqttExternProc_main.cpp:136,153`), et c'est le
 serveur qui filtre : `MqttCtrl::subscribeTopic()` enregistre des callbacks côté serveur
