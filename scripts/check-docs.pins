@@ -6,7 +6,7 @@ docs/00_overview.md	1	Calaos.cpp:30-44	118fa2a097fc	std::string Calaos::get_new_
 docs/00_overview.md	1	Calaos.cpp:54-64	861534ec7dda	void StartReadRules::addIO() { count_io++; } void StartReadR
 docs/00_overview.md	1	IO/Wago/WagoConfigParse.h:43	2081f70cb7ec	* instead of silently treating it as address 0.
 docs/00_overview.md	1	IOBase.cpp:83-107	2330806c96f0	namespace { //U+XXXX rather than the byte itself: naming it 
-docs/00_overview.md	1	ListeRoom.cpp:497	60ba4b2daa4e	{
+docs/00_overview.md	1	ListeRoom.cpp:792	b595324d754b	if (!param.Exists("id")) param.Add("id", Calaos::get_new_id(
 docs/00_overview.md	1	configure.ac:44	eb339d81e788	AX_CXX_COMPILE_STDCXX_20([noext],[mandatory])
 docs/00_overview.md	1	configure.ac:51-56	24393b4ab676	requirements_calaos_common="libuv >= 1.19.0 sigc++-2.0 >= 2.
 docs/00_overview.md	1	src/bin/calaos_server/Makefile.am:421-560	b059ce86619a	bin_PROGRAMS += calaos_script calaos_script_SOURCES = \ LuaS
@@ -27,13 +27,13 @@ docs/01_core_data_model.md	1	IOBase.cpp:67-81	fa6c9d673afa	//Documentation throw
 docs/01_core_data_model.md	1	IOBase.h:108-204	3b633f4c787d	virtual map<string, string> get_all_values_string() { map<st
 docs/01_core_data_model.md	1	IOBase.h:240-250	4f857ba19510	void setStatusInfo(StatusType type, double value); void setS
 docs/01_core_data_model.md	1	IOBase.h:41-65	60bce273ecfc	enum class StatusConnected { STATUS_NONE = 0, STATUS_DISCONN
-docs/01_core_data_model.md	1	JsonApi.cpp:276	3fa97fd8f89f	return false;
 docs/01_core_data_model.md	1	JsonApi.cpp:320-325	12d31a2b2264	return false; } return true; }
+docs/01_core_data_model.md	1	JsonApi.cpp:918	cc80c51582ae	if (io->get_type() == TINT)
 docs/01_core_data_model.md	1	ListeRoom.cpp:235-243	ff22b5d848fc	{ //Non-owning observation, the room keeps the ownership. IO
-docs/01_core_data_model.md	1	ListeRoom.cpp:409-433	8497a03a4133	if (uid.empty()) continue; if (claimed.insert(uid).second) c
-docs/01_core_data_model.md	1	ListeRoom.cpp:511-551	449dd5651c1b	std::error_code ec; std::filesystem::remove(path, ec); const
-docs/01_core_data_model.md	1	ListeRoom.cpp:564	58c05975a360	now = &k;
+docs/01_core_data_model.md	1	ListeRoom.cpp:413-437	8497a03a4133	if (uid.empty()) continue; if (claimed.insert(uid).second) c
 docs/01_core_data_model.md	1	ListeRoom.cpp:63-124	6ff2c39c595f	{ //~Room() reaches ListeRule, EventManager and, through the
+docs/01_core_data_model.md	1	ListeRoom.cpp:779-848	509a7ac92d48	IOBase* ListeRoom::createIO(Params param, Room *room) { //A 
+docs/01_core_data_model.md	1	ListeRoom.cpp:839	af3343937d28	EventManager::create(CalaosEvent::EventIOAdded,
 docs/01_core_data_model.md	1	ListeRoom.h:39-59	755d5fe85e61	/* ---------------------------------------------------------
 docs/01_core_data_model.md	1	ListeRoom.h:86-127	196a58dbc479	/* ---------------------------------------------------------
 docs/01_core_data_model.md	1	ListeRule.h:45-71	572279e5e703	/* ---------------------------------------------------------
@@ -101,8 +101,8 @@ docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:668-691	674bda8c425e	// Does a topi
 docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.h:55-80	f23340e21e94	void publishTopic(const string topic, const string payload);
 docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.h:77-80	693f706b3507	* simply discards the flag. */ string getValueJson(const Par
 docs/02_io_drivers.md	1	IO/Mqtt/MqttExternProc_main.cpp:31	76d49c48f28b	#include "Params.h"
-docs/02_io_drivers.md	1	IO/Mqtt/MqttOutputLightRGB.cpp:31-46	76307b859a5a	//T3.2c fix: broker feedback used to be ignored (dead readVa
-docs/02_io_drivers.md	1	IO/Mqtt/MqttOutputLightRGB.cpp:35-36	a888d7532a7d	//Known limitation: the payload has no separate on/off state
+docs/02_io_drivers.md	1	IO/Mqtt/MqttOutputLightRGB.cpp:31-32	64e4924b9cec	//Without path_state the payload has no on/off: OFF is infer
+docs/02_io_drivers.md	1	IO/Mqtt/MqttOutputLightRGB.cpp:31-33	ef84a1acbad3	//Without path_state the payload has no on/off: OFF is infer
 docs/02_io_drivers.md	1	IO/Mqtt/MqttOutputShutter.cpp:33-41	adc3dddabd6a	ioDoc->paramAdd("topic_pub", _("Topic to publish commands (o
 docs/02_io_drivers.md	1	IO/OLA/OLACtrl.cpp:27-29	406bd3180b72	cDebugDom("ola") << "new OLACtrl: " << universe; process = n
 docs/02_io_drivers.md	1	IO/OLA/OLAOutputLightDimmer.cpp:25	f17eebd40182	REGISTER_IO(OLAOutputLightDimmer)
@@ -120,8 +120,8 @@ docs/02_io_drivers.md	1	IO/OutputLight.h:63	a9da2096e030	virtual bool set_value_
 docs/02_io_drivers.md	1	IO/OutputLightDimmer.h:72	bafb83ffaf54	virtual bool set_value_real(int val) = 0;
 docs/02_io_drivers.md	1	IO/OutputShutterSmart.cpp:70-75	5f0cbe592e65	/* Optional, no default: an existing shutter keeps no io_sty
 docs/02_io_drivers.md	1	IO/OutputString.h:39	b3e293bdd566	virtual void set_value_real(string val) = 0;
-docs/02_io_drivers.md	1	IO/RemoteUI/RemoteUI.cpp:102-111	6bd151c9040d	string type = text(widget, "type"); string desc = "widget" +
-docs/02_io_drivers.md	1	IO/RemoteUI/RemoteUI.cpp:87	38e86d7a65c5	//or `height`, and a guard on the short pair alone leaves th
+docs/02_io_drivers.md	1	IO/RemoteUI/RemoteUI.cpp:121-128	0ca677b537f4	REGISTER_IO(RemoteUI) RemoteUI::RemoteUI(Params &p): IOBase(
+docs/02_io_drivers.md	1	IO/RemoteUI/RemoteUI.cpp:136-145	7eec5d392df6	ioDoc->paramAddList("device_type", _("Device model"), true, 
 docs/02_io_drivers.md	1	IO/RemoteUI/RemoteUIOutputRelay.cpp:29	cf399f589e63	REGISTER_IO(RemoteUIOutputRelay)
 docs/02_io_drivers.md	1	IO/RemoteUI/RemoteUIOutputRelay.cpp:37-38	83d7b8678521	ioDoc->paramAdd("remote_ui_id", _("ID of the parent RemoteUI
 docs/02_io_drivers.md	1	IO/RemoteUI/RemoteUIOutputRelay.cpp:47-56	65c2a242a155	Utils::from_string_or_keep(get_param("relay_num"), relay_num
@@ -152,7 +152,7 @@ docs/02_io_drivers.md	1	IPCam/IPCam.h:33	bdfce44e3e72	class IPCam: public IOBase
 docs/02_io_drivers.md	1	IPCam/IPCam.h:97	3c68065fe4d0	bool tlsInsecure() { return UrlDownloader::insecureParamEnab
 docs/02_io_drivers.md	1	IPCam/SynoSurveillanceStation.cpp:276	25cd9d158d2f	dl->setInsecureFromParam(get_param("insecure")); //T2.19: in
 docs/02_io_drivers.md	1	JsonApiHandlerHttp.cpp:1251-1256	5f213476290c	sendJson({{"error", "unkown audio_action" }}); } /* E4.1q. T
-docs/02_io_drivers.md	1	ListeRoom.cpp:368-370	beaec168f3b7	//and before the generator DERIVES anything from a uid two s
+docs/02_io_drivers.md	1	ListeRoom.cpp:398	371cfc933f60	Config::Instance().SaveConfigIO();
 docs/02_io_drivers.md	1	ListeRoom.cpp:92-98	93dc81a942b7	return it != io_table.end() && it->second == io; } void List
 docs/02_io_drivers.md	1	LuaScript/ScriptBindings.cpp:375	acef77794ac7	int Lua_Calaos::getEnv(lua_State *L)
 docs/02_io_drivers.md	1	Room.cpp:180-185	563aaad97906	if (nodeName == "calaos:input" || nodeName == "calaos:output
@@ -425,25 +425,25 @@ docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:151-154	dbff2e9fbf67	//a range with
 docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:159-184	5be039e76d82	if (start_time <= end_time) { //a plain range lives entirely
 docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:169-170	6f8730c3adbe	h.logWrapOnce(get_param("id") + " (" + weekdayName(date.tm_w
 docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:172-183	8c4eeef52117	if (previousDay) { //tail of yesterday's overnight range, [0
-docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:201-202	f76c375c09be	//If the month is not set, the time_range is always false if
-docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:208-216	e4fa24bca2d5	//ranges of today, plus the ranges of yesterday that run ove
-docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:243-245	c993d6ef1a0a	from_string(string(cnode.attribute("start_type").as_string()
-docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:249-255	19dbc2d11769	//T3.25 (review): _or_keep. TimeRange::start_offset is 1 in-
-docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:253-255	e835b586b36c	from_string_or_keep(string(cnode.attribute("start_offset").a
+docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:200-202	3af84c7d648c	//If the month is not set, the time_range is always false if
+docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:208-216	2f93a2e956eb	//ranges of today, plus the ranges of yesterday that run ove
 docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:27-28	9f6b8fa504fa	REGISTER_IO(InPlageHoraire) REGISTER_IO_USERTYPE(TimeRange, 
-docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:368-415	5a1c9a9a6d5b	bool InPlageHoraire::LoadFromXml(pugi::xml_node pnode) { pug
-docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:375-393	39d24927b153	if (pnode.attribute("months")) { string m = pnode.attribute(
+docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:329-331	c993d6ef1a0a	from_string(string(cnode.attribute("start_type").as_string()
+docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:335-341	19dbc2d11769	//T3.25 (review): _or_keep. TimeRange::start_offset is 1 in-
+docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:339-341	e835b586b36c	from_string_or_keep(string(cnode.attribute("start_offset").a
 docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:38-39	9a42cb292813	"A range whose end is before its start wraps over midnight: 
-docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:386-392	faa5069b7c05	catch(...) { cErrorDom("input") << "Wrong parameters for mon
-docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:395-412	7cbe81879321	for(; node; node = XmlUtils::nextSiblingElement(node)) { con
-docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:417-469	c03a17c4e2c8	void InPlageHoraire::SaveRange(pugi::xml_node node, string d
-docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:419	270c38a95706	if (plage.size() <= 0) return; //don't create node if empty
-docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:436-447	a636b09666bf	else if (h.start_type == TimeRange::HTYPE_SUNRISE || h.start
-docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:456-467	18e20b2d9855	else if (h.end_type == TimeRange::HTYPE_SUNRISE || h.end_typ
-docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:471-502	c7fd1b5f6603	bool InPlageHoraire::SaveToXml(pugi::xml_node node) { pugi::
+docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:454-501	5a1c9a9a6d5b	bool InPlageHoraire::LoadFromXml(pugi::xml_node pnode) { pug
+docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:461-479	39d24927b153	if (pnode.attribute("months")) { string m = pnode.attribute(
+docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:472-478	faa5069b7c05	catch(...) { cErrorDom("input") << "Wrong parameters for mon
 docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:48	4a1fe45c8af8	ListeRule::Instance().Add(this); //add this specific input t
-docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:482-491	bf2b35124e4f	//Save months stringstream ssmonth; ssmonth << months; strin
+docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:481-498	7cbe81879321	for(; node; node = XmlUtils::nextSiblingElement(node)) { con
+docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:503-555	c03a17c4e2c8	void InPlageHoraire::SaveRange(pugi::xml_node node, string d
+docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:505	270c38a95706	if (plage.size() <= 0) return; //don't create node if empty
 docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:51-52	37736ec5801b	set_param("visible", "false"); set_param("gui_type", "time_r
+docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:522-533	a636b09666bf	else if (h.start_type == TimeRange::HTYPE_SUNRISE || h.start
+docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:542-553	18e20b2d9855	else if (h.end_type == TimeRange::HTYPE_SUNRISE || h.end_typ
+docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:557-588	c7fd1b5f6603	bool InPlageHoraire::SaveToXml(pugi::xml_node node) { pugi::
+docs/04_scenarios.md	1	IO/InPlageHoraire.cpp:568-577	bf2b35124e4f	//Save months stringstream ssmonth; ssmonth << months; strin
 docs/04_scenarios.md	1	IO/InputTimer.cpp:40-45	bea62cf21957	ioDoc->paramAddInt("hour", _("Hour for the timer interval"),
 docs/04_scenarios.md	1	IO/InputTimer.cpp:47-49	996a42de5ae5	ioDoc->conditionAdd("true", _("Event triggered when timer ex
 docs/04_scenarios.md	1	IO/InputTimer.cpp:50-52	a83617028252	ioDoc->actionAdd("start", _("Start the timer")); ioDoc->acti
@@ -509,27 +509,27 @@ docs/04_scenarios.md	1	JsonApiHandlerHttp.cpp:1008-1011	4d0750392df7	} else if (
 docs/04_scenarios.md	1	JsonApiHandlerHttp.cpp:1013-1018	3bfb5ea13651	/* json_object_get(jroot, "config_files") answered NULL on a
 docs/04_scenarios.md	1	JsonApiHandlerHttp.cpp:1013-1019	cfeb9d8917ec	/* json_object_get(jroot, "config_files") answered NULL on a
 docs/04_scenarios.md	1	JsonApiHandlerHttp.cpp:1023-1025	889a31e1c6b5	jfiles = *it; }
-docs/04_scenarios.md	1	JsonApiHandlerHttp.cpp:1082	60ba4b2daa4e	{
 docs/04_scenarios.md	1	JsonApiHandlerHttp.cpp:1344-1352	a1e6295fff56	sendJson(jret); }); else sendJson({{"error", "unkown audio_a
-docs/04_scenarios.md	1	JsonApiHandlerHttp.cpp:1354-1377	09f9c751e0ec	void JsonApiHandlerHttp::processSetTimerange(const Json &jro
-docs/04_scenarios.md	1	JsonApiHandlerHttp.cpp:1373-1374	c5d4604e6566	* E4.6e: the else. Without it this transport sent nothing AN
-docs/04_scenarios.md	1	JsonApiHandlerHttp.cpp:1375-1376	798e86dde358	*/ void JsonApiHandlerHttp::processAutoscenario(const Json &
-docs/04_scenarios.md	1	JsonApiHandlerWS.cpp:428-439	c9af0e41fbe9	else if (jsonRoot["msg"] == "settings") processSettings(json
-docs/04_scenarios.md	1	JsonApiHandlerWS.cpp:617	c2b7df6201fd	}
-docs/04_scenarios.md	1	JsonApiHandlerWS.cpp:710-711	c2b7df6201fd	}
-docs/04_scenarios.md	1	JsonApiHandlerWS.cpp:748-771	09b35937809e	else sendJson("autoscenario", {{ "error", "unknown autoscena
-docs/04_scenarios.md	1	JsonApiHandlerWS.cpp:767-768	2c950f826a0e	sendJson("register_push", ret, client_id); }
-docs/04_scenarios.md	1	ListeRoom.cpp:362-390	341357b3728e	void ListeRoom::checkAutoScenario() { //Before the generator
-docs/04_scenarios.md	1	ListeRoom.cpp:377-383	fdf7723b1ee1	if (sc->getAutoScenario()) sc->getAutoScenario()->checkScena
-docs/04_scenarios.md	1	ListeRoom.cpp:385-390	073bd37bc1fe	* are regenerated now, so an unclaimed rule is somebody else
-docs/04_scenarios.md	1	ListeRoom.cpp:388-388	da39a3ee5e6b	
+docs/04_scenarios.md	1	JsonApiHandlerHttp.cpp:1378	1997e8516b2e	string msg = jsonStringGet(jroot, "type");
+docs/04_scenarios.md	1	JsonApiHandlerHttp.cpp:1379-1398	0ac0e20323c2	if (msg == "list") sendJson(buildAutoscenarioList(jroot)); e
+docs/04_scenarios.md	1	JsonApiHandlerHttp.cpp:1395-1396	99693f8ed5cf	else if (msg == "reenable") sendJson(buildAutoscenarioReenab
+docs/04_scenarios.md	1	JsonApiHandlerHttp.cpp:1398	de3af0f4dbe9	sendJson({{ "error", "unknown autoscenario type" }});
+docs/04_scenarios.md	1	JsonApiHandlerWS.cpp:377-379	da43640ab609	if (refuseServiceScope(jsonRoot["msg"], [&](const Json &answ
+docs/04_scenarios.md	1	JsonApiHandlerWS.cpp:731	5fc1b8f4d886	string msg = jsonStringGet(jdata, "type");
+docs/04_scenarios.md	1	JsonApiHandlerWS.cpp:732-751	0afecb48c23f	if (msg == "list") sendJson("autoscenario", buildAutoscenari
+docs/04_scenarios.md	1	JsonApiHandlerWS.cpp:748-749	adedde0e1bea	else if (msg == "reenable") sendJson("autoscenario", buildAu
+docs/04_scenarios.md	1	JsonApiHandlerWS.cpp:751	9273e462d8b5	sendJson("autoscenario", {{ "error", "unknown autoscenario t
+docs/04_scenarios.md	1	ListeRoom.cpp:366-394	341357b3728e	void ListeRoom::checkAutoScenario() { //Before the generator
+docs/04_scenarios.md	1	ListeRoom.cpp:381-387	fdf7723b1ee1	if (sc->getAutoScenario()) sc->getAutoScenario()->checkScena
+docs/04_scenarios.md	1	ListeRoom.cpp:389-394	073bd37bc1fe	* are regenerated now, so an unclaimed rule is somebody else
+docs/04_scenarios.md	1	ListeRoom.cpp:398	371cfc933f60	Config::Instance().SaveConfigIO();
 docs/04_scenarios.md	1	ListeRoom.cpp:40-49	20f64cf8efce	/* NOT a third configuration file, and it must never become 
-docs/04_scenarios.md	1	ListeRoom.cpp:411-494	8829a090c168	/* FIRST SEEN KEEPS THE UID. Which one that is comes from th
-docs/04_scenarios.md	1	ListeRoom.cpp:455-459	baa8b56297c3	if (!sc || !sc->getAutoScenario()) continue; AutoScenarioDef
-docs/04_scenarios.md	1	ListeRoom.cpp:480-493	33c9b83acba7	cErrorDom("root") << "snapshotAutoScenariosBeforeUpload(): u
-docs/04_scenarios.md	1	ListeRoom.cpp:513-519	c58815999be9	const Json doc = Json::parse(content.str(), nullptr, false);
-docs/04_scenarios.md	1	ListeRoom.cpp:628-629	f7daa82fb615	if (!modify) //only touches the rules if modify is not set L
-docs/04_scenarios.md	1	ListeRoom.cpp:634-685	9ca77bf9f728	* the IO looks like. This used to be gated on a hardcoded gu
+docs/04_scenarios.md	1	ListeRoom.cpp:470-552	3dcaa99031b7	void ListeRoom::snapshotAutoScenariosBeforeUpload() { Json s
+docs/04_scenarios.md	1	ListeRoom.cpp:506-516	38e0fd9bf963	return; //ordinary startup, no upload behind it std::ostring
+docs/04_scenarios.md	1	ListeRoom.cpp:539-549	9d17f8135337	string report = "The configuration that was uploaded no long
+docs/04_scenarios.md	1	ListeRoom.cpp:572-578	9d73528027f6	/* The name the user gave it comes first and the uid is the 
+docs/04_scenarios.md	1	ListeRoom.cpp:632-633	f7daa82fb615	if (!modify) //only touches the rules if modify is not set L
+docs/04_scenarios.md	1	ListeRoom.cpp:638-689	9ca77bf9f728	* the IO looks like. This used to be gated on a hardcoded gu
 docs/04_scenarios.md	1	ListeRoom.h:186-189	90f4a7a91c0b	void addScenarioCache(Scenario *sc); void delScenarioCache(S
 docs/04_scenarios.md	1	ListeRoom.h:254	a0ddd7f145a9	IO" path used by the JSON API. The IO is destroyed, and so a
 docs/04_scenarios.md	1	ListeRule.cpp:443-467	ab75e2315c23	if (policy == RuleDetachPolicy::Destroy) { //Remove() erases
@@ -566,7 +566,7 @@ docs/04_scenarios.md	2	IO/Scenario.cpp:60-61	0fca13be04be	*/ if (get_param(AutoS
 docs/04_scenarios.md	2	JsonApi.cpp:222-323	59c91b05b839	bool parseScenarioPayload(const Json &jdata, ScenarioPayload
 docs/04_scenarios.md	2	JsonApi.cpp:235-242	69363d7b5b8f	const string roomName = jsonStringGet(jdata, "room_name"); c
 docs/04_scenarios.md	2	JsonApi.cpp:290-294	cfd4ef5831c4	if (!parseScenarioPause(jsonStringGet(jstep, "pause"), step.
-docs/04_scenarios.md	2	ListeRoom.cpp:377-383	fdf7723b1ee1	if (sc->getAutoScenario()) sc->getAutoScenario()->checkScena
+docs/04_scenarios.md	2	ListeRoom.cpp:381-387	fdf7723b1ee1	if (sc->getAutoScenario()) sc->getAutoScenario()->checkScena
 docs/04_scenarios.md	3	AutoScenario.cpp:609	ac0035978d05	if (stale)
 docs/04_scenarios.md	3	JsonApi.cpp:235-242	69363d7b5b8f	const string roomName = jsonStringGet(jdata, "room_name"); c
 docs/05_audio.md	1	Audio/AVRDenon.cpp:261-264	47f4aa1549fb	if (zone == 1) ss << "MV"; else if (zone == 2) ss << "Z2"; e
@@ -634,13 +634,13 @@ docs/05_audio.md	1	JsonApi.cpp:1153-1162	2e65c6f68716	} else { AudioPlayer *p = 
 docs/05_audio.md	1	JsonApi.cpp:396	c2b7df6201fd	}
 docs/05_audio.md	1	JsonApi.cpp:526-574	ff3b9701a6ff	int LoginThrottle::trackedCount() { return (int)entries.size
 docs/05_audio.md	1	JsonApi.cpp:567-569	98033bb1e95b	bool JsonApi::checkCredentials(const string &user, const str
-docs/05_audio.md	1	JsonApiHandlerHttp.cpp:1021	36c6a04d3bc4	const Json::const_iterator it = jroot.find("config_files");
-docs/05_audio.md	1	JsonApiHandlerHttp.cpp:1021-1146	ec3162dec26f	const Json::const_iterator it = jroot.find("config_files"); 
-docs/05_audio.md	1	JsonApiHandlerHttp.cpp:929-954	1eb7208e05b8	{ args.push_back("-r"); args.push_back(rotate); } return arg
-docs/05_audio.md	1	JsonApiHandlerWS.cpp:403-461	8494ba86d2db	else if (jsonRoot["msg"] == "get_timerange") processGetTimer
-docs/05_audio.md	1	JsonApiHandlerWS.cpp:461	d53204f9feaf	/* E4.1m: the three builders answer a Json, so this call res
-docs/05_audio.md	1	JsonApiHandlerWS.cpp:463-548	7d28c95783c0	* The seam was already there and in service - E4.1b built it
-docs/05_audio.md	1	JsonApiHandlerWS.cpp:467	1d08d692ec74	* core/JsonApiModelWireBytes_test: the envelope sorts (data 
+docs/05_audio.md	1	JsonApiHandlerHttp.cpp:1168-1251	e21195cbfb83	void JsonApiHandlerHttp::processAudio(const Json &jdataDoc) 
+docs/05_audio.md	1	JsonApiHandlerHttp.cpp:1263-1347	c83820c5f18c	void JsonApiHandlerHttp::processAudioDb(const Json &jdataDoc
+docs/05_audio.md	1	JsonApiHandlerHttp.cpp:1266	c11900be74ba	if (msg == "get_albums")
+docs/05_audio.md	1	JsonApiHandlerWS.cpp:594-618	e38f417aafca	void JsonApiHandlerWS::processAudio(const Json &jdataDoc, co
+docs/05_audio.md	1	JsonApiHandlerWS.cpp:618	db6a4442e0ba	sendJson("audio", {{"error", "unkown audio_action" }} , clie
+docs/05_audio.md	1	JsonApiHandlerWS.cpp:627-712	61da7ea00fa7	void JsonApiHandlerWS::processAudioDb(const Json &jdataDoc, 
+docs/05_audio.md	1	JsonApiHandlerWS.cpp:630	b119bb7e8f51	if (msg == "get_album")
 docs/05_audio.md	1	ListeRoom.cpp:95-97	5a34cbd20b75	void ListeRoom::addIOHash(IOBase *io) { if (!io) return;
 docs/05_audio.md	2	Audio/Squeezebox.cpp:81	da39a3ee5e6b	
 docs/06_ipcam.md	1	IPCam/Axis.cpp:26	90ab1ff36b47	REGISTER_IO(Axis)
@@ -681,19 +681,19 @@ docs/06_ipcam.md	1	Rules/ActionCameraDownload.h:106-109	35e2945f2c5a	UrlDownload
 docs/06_ipcam.md	2	JsonApiHandlerHttp.cpp:805-810	819b87fc2d25	return; } std::weak_ptr<bool> alive = handlerAlive; player->
 docs/06_ipcam.md	2	Rules/ActionCameraDownload.h:106-109	35e2945f2c5a	UrlDownloader *downloader = new UrlDownloader(camera->getPic
 docs/07_remoteui.md	1	FirmwareManifest.h:69-85	e7722075aa38	private: // Required fields int schemaVersion = 0; string ve
-docs/07_remoteui.md	1	IO/RemoteUI/RemoteUI.cpp:160-161	608842ac3c7b	void RemoteUI::readConfig()
-docs/07_remoteui.md	1	IO/RemoteUI/RemoteUI.cpp:264-265	d4ca044dc6b2	int coord = 0; if (Utils::from_string_or_keep(attr_value, co
-docs/07_remoteui.md	1	IO/RemoteUI/RemoteUI.cpp:516-517	c270e6a58338	{ referenced_ios.clear();
-docs/07_remoteui.md	1	IO/RemoteUI/RemoteUI.cpp:534-535	c2b7df6201fd	}
-docs/07_remoteui.md	1	IO/RemoteUI/RemoteUI.cpp:570-571	582a2b526a5b	{ Json response;
-docs/07_remoteui.md	1	IO/RemoteUI/RemoteUI.cpp:87	38e86d7a65c5	//or `height`, and a guard on the short pair alone leaves th
+docs/07_remoteui.md	1	IO/RemoteUI/RemoteUI.cpp:121	c1f6b72bfc81	REGISTER_IO(RemoteUI)
+docs/07_remoteui.md	1	IO/RemoteUI/RemoteUI.cpp:164-165	608842ac3c7b	void RemoteUI::readConfig()
+docs/07_remoteui.md	1	IO/RemoteUI/RemoteUI.cpp:268-269	d4ca044dc6b2	int coord = 0; if (Utils::from_string_or_keep(attr_value, co
+docs/07_remoteui.md	1	IO/RemoteUI/RemoteUI.cpp:678-679	6c6266b7d407	RemoteUIManager::Instance().sendCommand(get_param("id"), "re
+docs/07_remoteui.md	1	IO/RemoteUI/RemoteUI.cpp:761-762	42412c6d9aaa	RemoteUIManager::Instance().sendCommand(get_param("id"), "re
+docs/07_remoteui.md	1	IO/RemoteUI/RemoteUI.cpp:772-773	4ab090495f60	RemoteUIManager::Instance().sendCommand(get_param("id"), "re
 docs/07_remoteui.md	1	IO/RemoteUI/RemoteUIOutputRelay.cpp:49-50	fffb5927000d	cInfoDom(TAG) << "RemoteUIOutputRelay(" << get_param("id") <
 docs/07_remoteui.md	1	JsonApi.cpp:737	e53d7c2828af	/* Every word this server routes on is under twenty bytes; n
 docs/07_remoteui.md	1	JsonApiHandlerWS.cpp:68	5a20a8a8d9e2	/* E4.1s. jansson_decode_object()'s FLATTENING CONTRACT, kep
 docs/07_remoteui.md	1	OtaFirmwareManager.cpp:339	b3a732e01bb1	handler->sendJson("remote_ui_fw_update_available", data);
 docs/07_remoteui.md	1	OtaFirmwareManager.h:156-160	ac7751a3857a	/* Rescan period in milliseconds, computed in 64-bit and cla
 docs/07_remoteui.md	1	ProvisioningHandler.cpp:208	d77bd831a085	const Config::SaveResult saved = Config::Instance().SaveConf
-docs/07_remoteui.md	1	RemoteUI.cpp:420-424	9806369a552c	try { int brightness = std::stoi(args); setBrightness(bright
+docs/07_remoteui.md	1	RemoteUI.cpp:526-531	e82c99de0443	//Constant-time comparison of the supplied MAC against the c
 docs/07_remoteui.md	1	RemoteUIManager.cpp:117-118	aea05d3483de	if (io->get_param("type") == "RemoteUI" || io->get_param("ty
 docs/07_remoteui.md	1	RemoteUIManager.cpp:90-91	aea05d3483de	if (io->get_param("type") == "RemoteUI" || io->get_param("ty
 docs/07_remoteui.md	1	RemoteUIOutputRelay.cpp:47-52	bd725ebf88b4	Utils::from_string_or_keep(get_param("relay_num"), relay_num
@@ -708,34 +708,33 @@ docs/07_remoteui.md	1	RemoteUIProvisioningHandler.cpp:400	a245eb6757f4	const siz
 docs/07_remoteui.md	1	RemoteUIProvisioningHandler.cpp:410	74e9fa98b06a	if (RAND_bytes(buffer.data(), TOKEN_BYTES) != 1)
 docs/07_remoteui.md	1	RemoteUIProvisioningHandler.cpp:416-421	262dbb7c06f1	// Convert to hexadecimal string (64 characters for 32 bytes
 docs/07_remoteui.md	1	RemoteUIWebSocketHandler.cpp:184-185	b639ba1277bd	handleGetConfig(); return;
-docs/07_remoteui.md	1	RemoteUIWebSocketHandler.cpp:192-297	7310efd4cd6b	return; } } catch (const std::exception &e) { cWarningDom(TA
 docs/07_remoteui.md	1	RemoteUIWebSocketHandler.cpp:258	da39a3ee5e6b	
-docs/07_remoteui.md	1	RemoteUIWebSocketHandler.cpp:435	dbffcfb0fe13	"screensaver_clock_seconds"
+docs/07_remoteui.md	1	RemoteUIWebSocketHandler.cpp:321-373	854f2a04c274	void RemoteUIWebSocketHandler::handleRelayState(const Json &
 docs/07_remoteui.md	1	RemoteUIWebSocketHandler.cpp:450	7ea8e4490d2a	sendJson("remote_ui_io_color_temp", ctStates);
+docs/07_remoteui.md	1	RemoteUIWebSocketHandler.cpp:466	dbffcfb0fe13	"screensaver_clock_seconds"
 docs/07_remoteui.md	1	Room.cpp:175	60ba4b2daa4e	{
 docs/07_remoteui.md	1	remote-ui.md:43-46	2b97c55226a2	**Request Structure**: ```json { "provisioning_code": "ABC12
 docs/07_remoteui.md	1	remote-ui.md:548-550	3392650a0841	<calaos:home> <!-- RemoteUI section (optional, backward comp
 docs/07_remoteui.md	1	remote-ui.md:558-564	d7d486a4683d	<calaos:device_info> <calaos:param name="type" value="esp32_
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:102-111	6bd151c9040d	string type = text(widget, "type"); string desc = "widget" +
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:114	da39a3ee5e6b	
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:131	41a432f48aef	{ "luckfox-86-panel", _("Luckfox Luckfox-Pico-86-Panel") },
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:143-161	9a558811062e	ioDoc->paramAdd("grid_w", _("Grid vertical size"), IODoc::TY
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:241	675f053e73d4	Json widget = Json::object();
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:241-292	9985880af9a5	Json widget = Json::object(); //The device runs its six geom
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:258-267	87544888cf77	{ //Leaving the attribute OUT hands the widget to the //chec
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:396-402	7c16771e3e7c	bool RemoteUI::set_value(string val) { // Parse command stri
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:404-426	ab148b87b418	string args; if (space_pos != string::npos) { command = val.
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:406	f7a4f9eedfae	if (space_pos != string::npos)
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:410	c2b7df6201fd	}
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:415-418	4115bb01a040	cDebugDom(TAG) << "RemoteUI(" << get_param("id") << "): comm
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:42-66	bdb5dd67c030	/* * T3.15 — reading back the <calaos:device_info> of the co
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:425	59968d20b5f4	catch (const std::exception &e)
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:457-476	c489edb8cbe7	string RemoteUI::generateRandomSecret(size_t length) const {
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:466	da39a3ee5e6b	
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:497-500	0d564d4ad00d	string message = token + ":" + timestamp + ":" + nonce; unsi
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:514	da39a3ee5e6b	
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:524	60ba4b2daa4e	{
-docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:611-618	03d3fc3a506c	void RemoteUI::putBrightnessIfSet(Json &data) { //A param th
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:136-145	7eec5d392df6	ioDoc->paramAddList("device_type", _("Device model"), true, 
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:153	7874d5758827	set_param("gui_type", "remote_ui");
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:167-168	7c99876e8679	if (!get_params().Exists("visible")) set_param("visible", "f
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:174-199	a63ab20c1cf2	bool RemoteUI::LoadFromXml(pugi::xml_node node) { if (!IOBas
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:245	675f053e73d4	Json widget = Json::object();
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:245-296	9985880af9a5	Json widget = Json::object(); //The device runs its six geom
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:262-271	87544888cf77	{ //Leaving the attribute OUT hands the widget to the //chec
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:408-430	ab148b87b418	string args; if (space_pos != string::npos) { command = val.
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:43-67	bdb5dd67c030	/* * T3.15 — reading back the <calaos:device_info> of the co
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:477-496	c489edb8cbe7	string RemoteUI::generateRandomSecret(size_t length) const {
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:513	8c12c43c6453	string device_secret = get_param("device_secret");
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:517	92fec14848e0	string message = token + ":" + timestamp + ":" + nonce;
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:522-525	aed137fafb37	HMAC(EVP_sha256(), device_secret.c_str(), device_secret.leng
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:532	6c4bb083f000	return HMACAuthenticator::constantTimeHexEquals(hmac, result
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:613	e0aba0eeff38	server_config["websocket_url"] = "ws://localhost:5454/api/v3
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:646-653	03d3fc3a506c	void RemoteUI::putBrightnessIfSet(Json &data) { //A param th
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:651	85cf846c1cf6	if (Utils::from_string_or_keep(get_param("brightness"), brig
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:658-660	8b3fb86e4dbe	putIfSet(config, "name", get_param("name")); putIfSet(config
+docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:755	1cdcf2dd0da7	Utils::from_string_or_keep(get_param("timeout"), timeout);
 docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUIOutputRelay.cpp:31-33	fb2fc6f46b7f	RemoteUIOutputRelay::RemoteUIOutputRelay(Params &p): OutputL
 docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUIOutputRelay.cpp:37-38	83d7b8678521	ioDoc->paramAdd("remote_ui_id", _("ID of the parent RemoteUI
 docs/07_remoteui.md	1	src/bin/calaos_server/IO/RemoteUI/RemoteUIOutputRelay.cpp:38	f790aeaf62a8	ioDoc->paramAddInt("relay_num", _("Relay number on the devic
@@ -778,15 +777,15 @@ docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/OtaHttpHandler.cpp:75-105	2
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/OtaHttpHandler.cpp:89	0a81ec16590c	sendErrorResponse("INVALID_URL", "Invalid firmware download 
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.cpp:134-141	7610598df317	// Single implementation lives in validateAuthenticationWith
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.cpp:161-167	26d789ee86ad	// Validate nonce length (must be 64 hex characters = 32 byt
-docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.cpp:401-402	4a61a2e89fd1	it->second->closeConnection.emit(WebSocketFrame::CloseCodeNo
-docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.cpp:416	e5a4a9d18aac	if (it != connected_handlers.end() && it->second == handler)
+docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.cpp:414-415	4a61a2e89fd1	it->second->closeConnection.emit(WebSocketFrame::CloseCodeNo
+docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.cpp:429	e5a4a9d18aac	if (it != connected_handlers.end() && it->second == handler)
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.cpp:61	09f002fa9e2a	nonce_cleanup_timer->start(uvw::TimerHandle::Time{300000}, u
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.cpp:69	ef6ad302a699	rate_limit_cleanup_timer->start(uvw::TimerHandle::Time{60000
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.cpp:96	056ab3069f0f	if (JsonApi::secureCompare(io->get_param("auth_token"), toke
-docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.h:134	73af00f92b97	static constexpr int MAX_ATTEMPTS_PER_MINUTE = 20;
-docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.h:135	9bc546f89b10	static constexpr int NONCE_EXPIRY_SECONDS = 300; // 5 minute
-docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.h:141	dcfd5af59da2	static constexpr int TIMESTAMP_TOLERANCE_SECONDS = 30;
-docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.h:86-131	299e7f86bfa2	static RemoteUIManager &Instance() { if (!_instance) _instan
+docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.h:137	73af00f92b97	static constexpr int MAX_ATTEMPTS_PER_MINUTE = 20;
+docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.h:138	9bc546f89b10	static constexpr int NONCE_EXPIRY_SECONDS = 300; // 5 minute
+docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.h:144	dcfd5af59da2	static constexpr int TIMESTAMP_TOLERANCE_SECONDS = 30;
+docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIManager.h:86-133	3322950365d6	static RemoteUIManager &Instance() { if (!_instance) _instan
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIProvisioningHandler.cpp:124	7761a8df6200	sendErrorResponse("Device info fields too long", 413);
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIProvisioningHandler.cpp:133	4f9093497906	sendErrorResponse("Too many requests or blacklisted", 429);
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIProvisioningHandler.cpp:165	eade2a1c3b69	sendErrorResponse("Invalid provisioning code", 404);
@@ -798,15 +797,15 @@ docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIProvisioningHandler
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUISecurityLimits.h:27-44	57f1d8e6b833	namespace RemoteUISecurityLimits { // Maximum HTTP request b
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:133-135	51675eb23ccb	if (requestNestingWithinLimit(data)) { /* The parse and the 
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:133-197	3bb7374344a8	if (requestNestingWithinLimit(data)) { /* The parse and the 
-docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:308-315	f3f2ec4bdf16	if (!data.contains("relay") || !data.contains("state")) { cW
-docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:324-325	262a871c0cd2	{ cWarningDom(TAG) << "RemoteUIWebSocketHandler: Invalid rel
-docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:341-352	0fbaec303c80	{ RemoteUIOutputRelay *relay = dynamic_cast<RemoteUIOutputRe
-docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:378-385	11c139df1df0	* * a full serialization plus a full reparse whose only purp
-docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:425-476	87bedcb4c790	void RemoteUIWebSocketHandler::sendConfigUpdate() { if (!aut
-docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:469	b5f98f58fba7	if (io)
+docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:325-332	f3f2ec4bdf16	if (!data.contains("relay") || !data.contains("state")) { cW
+docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:341-342	262a871c0cd2	{ cWarningDom(TAG) << "RemoteUIWebSocketHandler: Invalid rel
+docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:358-369	0fbaec303c80	{ RemoteUIOutputRelay *relay = dynamic_cast<RemoteUIOutputRe
+docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:457-512	ac4498637197	void RemoteUIWebSocketHandler::sendConfigUpdate() { if (!aut
+docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:461-466	16a72413ae9b	static const char *const screensaverParams[] = { "screensave
+docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:502	b5f98f58fba7	if (io)
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.h:48	1f0a5b96ee07	* No behaviour changes with this line, and nothing outside t
 docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.h:53	ec1caf5ac67b	AuthFailureReason last_auth_failure;
-docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.h:98-106	ecdd83461d80	void handleGetConfig(); void handleRelayState(const Json &da
+docs/07_remoteui.md	1	src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.h:99-107	ecdd83461d80	void handleGetConfig(); void handleRelayState(const Json &da
 docs/07_remoteui.md	1	src/bin/calaos_server/Room.cpp:175	60ba4b2daa4e	{
 docs/07_remoteui.md	1	src/bin/calaos_server/WebSocket.cpp:275-276	2ad783bca49f	proto_ver = APINONE; if (req_url.getPath() == "/api")
 docs/07_remoteui.md	1	src/bin/calaos_server/WebSocket.cpp:290-337	2a89c3e71d6c	RemoteUIWebSocketHandler *handler = new RemoteUIWebSocketHan
@@ -829,7 +828,8 @@ docs/07_remoteui.md	2	RemoteUIProvisioningHandler.cpp:117	86c5e6bd154c	string co
 docs/07_remoteui.md	2	RemoteUIProvisioningHandler.cpp:173-185	d084c589d1e9	if (device_info.contains("hardware_id")) remote_ui->set_para
 docs/07_remoteui.md	2	RemoteUIProvisioningHandler.cpp:258	9695abefdbdc	bool RemoteUIProvisioningHandler::validateProvisioningReques
 docs/07_remoteui.md	2	remote-ui.md:43-46	2b97c55226a2	**Request Structure**: ```json { "provisioning_code": "ABC12
-docs/07_remoteui.md	2	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:466	da39a3ee5e6b	
+docs/07_remoteui.md	2	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:477-496	c489edb8cbe7	string RemoteUI::generateRandomSecret(size_t length) const {
+docs/07_remoteui.md	2	src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:613	e0aba0eeff38	server_config["websocket_url"] = "ws://localhost:5454/api/v3
 docs/07_remoteui.md	2	src/bin/calaos_server/RemoteUI/RemoteUIManager.cpp:96	056ab3069f0f	if (JsonApi::secureCompare(io->get_param("auth_token"), toke
 docs/08_http_api.md	1	AudioPlayer.cpp:26-28	a7716b0c6117	AudioPlayer::AudioPlayer(Params &p): IOBase(p, IOBase::IO_IN
 docs/08_http_api.md	1	AudioPlayer.h:105	c00ad37f97a8	virtual bool canDatabase() { return false; }
@@ -884,15 +884,15 @@ docs/08_http_api.md	1	JsonApi.cpp:920-942	9e8d33637194	else if (io->get_type() =
 docs/08_http_api.md	1	JsonApi.cpp:936	da39a3ee5e6b	
 docs/08_http_api.md	1	JsonApi.cpp:983	c2b7df6201fd	}
 docs/08_http_api.md	1	JsonApi.h:61-67	a8956502a282	//Longest backoff window static constexpr double MaxDelay = 
-docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:1015	0d6eb6dfb480	* Transcribed with a find() so the "absent" and "present but
-docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:1021	36c6a04d3bc4	const Json::const_iterator it = jroot.find("config_files");
-docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:1164-1185	40d473dd1955	* from, and jsonStringGet() reproduces jansson_string_get()'
-docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:1181-1185	8f437079c89b	else if (msg == "get_playlist_item") audioGetPlaylistItem(jd
 docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:1193	e57090044bab	/* NOT migrated, deliberately: this branch answers an IMAGE,
+docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:1251	fe476f39d459	sendJson({{"error", "unkown audio_action" }});
+docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:1266	c11900be74ba	if (msg == "get_albums")
 docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:130-131	c2b7df6201fd	}
 docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:134-142	0a6b5c83ae82	* Utils::to_string(double) - a bare ostringstream, frozen on
 docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:1356-1377	1d1e3dd96179	{ sendJson(buildJsonSetTimerange(jroot)); } void JsonApiHand
-docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:1372	39bb1c61a3e1	* throw here would be a 500 instead of that answer.
+docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:1395-1396	99693f8ed5cf	else if (msg == "reenable") sendJson(buildAutoscenarioReenab
+docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:1397-1398	08825667f20b	else sendJson({{ "error", "unknown autoscenario type" }});
+docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:1419	148d848924c2	sendJson({ { "error", "invalid width parameter" } });
 docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:152-163	4cccfb4d50e8	for (Json::const_iterator it = j.cbegin(); it != j.cend(); +
 docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:167-170	f1f77621c84e	/* E4.1s. The "items" array of get_state / get_io, transcrib
 docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:228	da39a3ee5e6b	
@@ -916,23 +916,24 @@ docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:949-1013	36608ad9ae4b	sendJson(Json
 docs/08_http_api.md	1	JsonApiHandlerHttp.cpp:991-996	25e798c02534	if (jsonParam["type"] == "get") { //A read: a failed save is
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:116-120	1d8cf8e8f8df	return; for (const Json &value: *it) { if (value.is_string()
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:124-195	f7e49653b4e2	//Every live handler, for change_cred to reach the other ses
-docs/08_http_api.md	1	JsonApiHandlerWS.cpp:124-282	fa02bfe5998d	//Every live handler, for change_cred to reach the other ses
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:160	da39a3ee5e6b	
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:186-187	c2b7df6201fd	}
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:200	01a1c7b6df3b	* the escaping moves from jansson's UPPERCASE \u00E9 to nloh
-docs/08_http_api.md	1	JsonApiHandlerWS.cpp:200-282	10fb09b6b03f	* the escaping moves from jansson's UPPERCASE \u00E9 to nloh
-docs/08_http_api.md	1	JsonApiHandlerWS.cpp:276-281	c116ee25d4ca	* THE TWO PARSERS DO NOT DRAW THE SAME LINE. Measured, pinne
-docs/08_http_api.md	1	JsonApiHandlerWS.cpp:301-305	848dc14a311d	} if (cDebugDomEnabled("network")) cDebugDom("network") << d
-docs/08_http_api.md	1	JsonApiHandlerWS.cpp:387-392	247d13782a26	else if (jsonRoot["msg"] == "get_param") processGetParam(jso
-docs/08_http_api.md	1	JsonApiHandlerWS.cpp:403-462	0dfaa989ffe7	else if (jsonRoot["msg"] == "get_timerange") processGetTimer
-docs/08_http_api.md	1	JsonApiHandlerWS.cpp:461	d53204f9feaf	/* E4.1m: the three builders answer a Json, so this call res
-docs/08_http_api.md	1	JsonApiHandlerWS.cpp:467	1d08d692ec74	* core/JsonApiModelWireBytes_test: the envelope sorts (data 
-docs/08_http_api.md	1	JsonApiHandlerWS.cpp:561-582	10925e6af53f	if (!client_id.empty()) { //E4.1n: one ASCII pair, byte for 
-docs/08_http_api.md	1	JsonApiHandlerWS.cpp:578-582	a37987e0418b	* tests/core/JsonApiAudioWireBytes_test.cpp. */ decodeGetPla
-docs/08_http_api.md	1	JsonApiHandlerWS.cpp:617-653	939386fb30cc	} /* E4.1q. THE DOCUMENT IS HOISTED, NOT ADDED - see the twi
-docs/08_http_api.md	1	JsonApiHandlerWS.cpp:631	c537164b2d32	sendJson("audio_db", jret, client_id);
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:381-435	ff2c96cf6871	if (jsonRoot["msg"] == "get_home") processGetHome(jsonData, 
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:381-444	2ecb2e0a14f1	if (jsonRoot["msg"] == "get_home") processGetHome(jsonData, 
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:389-394	247d13782a26	else if (jsonRoot["msg"] == "get_param") processGetParam(jso
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:405-464	0dfaa989ffe7	else if (jsonRoot["msg"] == "get_timerange") processGetTimer
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:441-442	6763d30555ad	// else if (jsonParam["action"] == "config") // processConfi
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:489	8065d1a5081f	sendJsonNoData("get_state", client_id);
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:550	e153f029c63a	sendJsonNoData("get_io", client_id);
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:618	db6a4442e0ba	sendJson("audio", {{"error", "unkown audio_action" }} , clie
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:630	b119bb7e8f51	if (msg == "get_album")
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:71-81	9eff560d3f1b	* "fixed" here - and ANY OTHER TYPE (object, array, null) th
-docs/08_http_api.md	1	JsonApiHandlerWS.cpp:770-783	96b874bd01e1	void JsonApiHandlerWS::processSettings(const Params &jsonReq
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:746-749	defaba3fc2ae	//T3.18: manual re-enable of a scenario disabled by a missin
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:750-751	46bef4d83b97	else sendJson("autoscenario", {{ "error", "unknown autoscena
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:775-782	e5a14d560ba4	if (jsonReq["action"] == "change_cred") { bool ok = changeCr
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:881-919	2bcca89547d9	void JsonApiHandlerWS::processLoginService(const Params &jso
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:897	69a6422b385e	sendJson("login_service", {{ "success", "false" }, { "error"
 docs/08_http_api.md	1	LuaScript/ScriptExec.cpp:162	44ff8dfafbb7	Params p;
 docs/08_http_api.md	1	Params.cpp:134-147	3fd6a71d8389	Json Params::toJson() const { return Json(params); } Params 
 docs/08_http_api.md	1	RemoteUI/AuthFailureReason.h:57-58	d563966b669f	case AuthFailureReason::RateLimited: return 429;
@@ -949,7 +950,7 @@ docs/08_http_api.md	1	WebSocket.cpp:259-283 et :339-343	7188a72a2228	return fals
 docs/08_http_api.md	1	WebSocket.cpp:318-319	9315cafc062e	case 403: http_status_line = HTTP_403;
 docs/08_http_api.md	1	tests/core/JsonApiScenario_test.cpp:2070	2008b5d039f9	for (const std::string &k: scenarioPayloadKeys())
 docs/08_http_api.md	2	JsonApi.cpp:936	da39a3ee5e6b	
-docs/08_http_api.md	2	JsonApiHandlerWS.cpp:561-582	10925e6af53f	if (!client_id.empty()) { //E4.1n: one ASCII pair, byte for 
+docs/08_http_api.md	2	JsonApiHandlerWS.cpp:750-751	46bef4d83b97	else sendJson("autoscenario", {{ "error", "unknown autoscena
 docs/09_lua_scripting.md	1	ScriptBindings.cpp:135-167	29be920e4f5f	return 1; } int Lua_Calaos::setIOValue(lua_State *L) { int n
 docs/09_lua_scripting.md	1	ScriptBindings.cpp:169-207	c2922a1ce55e	else { string err = "setIOValue(): invalid argument. Require
 docs/09_lua_scripting.md	1	ScriptBindings.cpp:209-248	066559a3e0cf	} else { string err = "getIOParam(): invalid argument. Requi
@@ -1083,7 +1084,7 @@ docs/10_events_notifications.md	1	JsonApiHandlerHttp.cpp:620-641	7741dcec49d6	se
 docs/10_events_notifications.md	1	JsonApiHandlerWS.cpp:45	9c75e0dc5c7a	/* E4.1q. jansson_string_get()'s contract, kept BY HAND for 
 docs/10_events_notifications.md	1	JsonApiHandlerWS.cpp:61-69	f4381c893f30	const Json::const_iterator it = j.find(key); if (it == j.cen
 docs/10_events_notifications.md	1	JsonApiHandlerWS.cpp:61-81	744f1ed94a81	const Json::const_iterator it = j.find(key); if (it == j.cen
-docs/10_events_notifications.md	1	ListeRoom.cpp:564	58c05975a360	now = &k;
+docs/10_events_notifications.md	1	ListeRoom.cpp:839	af3343937d28	EventManager::create(CalaosEvent::EventIOAdded,
 docs/10_events_notifications.md	1	MqttCtrl.cpp:877	aa91fe4081d5	io->setStatusInfo(IOBase::StatusType::BatteryLevel, rawValue
 docs/10_events_notifications.md	1	NotifManager.cpp:97-203	09ea9c6e8a5c	void NotifManager::sendMailNotification(const string &subjec
 docs/10_events_notifications.md	1	PollListenner.cpp:108-114	6313671f8e6a	return true; } bool PollListenner::GetEvents(string uuid, li
@@ -1133,7 +1134,7 @@ docs/11_config_persistence.md	1	IO/OutputLight.cpp:45-51	54067f6ed7b5	{ "outlet"
 docs/11_config_persistence.md	1	IO/Wago/WODigital.cpp:27-44	2c2ae42f8674	REGISTER_IO(WODigital) REGISTER_IO_USERTYPE(WagoOutputLight,
 docs/11_config_persistence.md	1	IOBase.cpp:177-189	5a65b4791be5	candidate.Add(opt, val); if (wouldStrandTheIo(param, candida
 docs/11_config_persistence.md	1	JsonApiHandlerHttp.cpp:1023	3de0f5e9b732	jfiles = *it;
-docs/11_config_persistence.md	1	ListeRoom.cpp:314-372	242791654d71	} } } size_t ListeRoom::deviceCount() const { size_t count =
+docs/11_config_persistence.md	1	ListeRoom.cpp:367-400	4ba93c24aeb5	void ListeRoom::checkAutoScenario() { //Before the generator
 docs/11_config_persistence.md	1	Room.cpp:163-190	827ee8b082c8	void Room::set_hits(int h) { EventManager::create(CalaosEven
 docs/11_config_persistence.md	1	Rule.cpp:309-375	696da9aee7ac	bool Rule::LoadFromXml(pugi::xml_node node) { for (pugi::xml
 docs/11_config_persistence.md	1	Rules/ActionPush.cpp:137-161	dcdad25fc2b2	} ); } bool ActionPush::LoadFromXml(pugi::xml_node pnode) { 
@@ -1359,7 +1360,7 @@ docs/15_mcp_server.md	1	HttpServer.cpp:91	1bfceca5ab64	cDebugDom("network") << "
 docs/15_mcp_server.md	1	JsonApi.h:57-122	bbbeee11d6f3	{ public: //Delay of the first backoff window, doubled at ea
 docs/15_mcp_server.md	1	JsonApiHandlerHttp.cpp:126-132	61921c9ebfad	if (it == j.cend() || !it->is_string()) return defaultValue;
 docs/15_mcp_server.md	1	JsonApiHandlerWS.cpp:53-59	2c95ac38f614	* rather than improved here. */ inline std::string jsonStrin
-docs/15_mcp_server.md	1	JsonApiHandlerWS.cpp:617-654	547b33a0edfb	} /* E4.1q. THE DOCUMENT IS HOISTED, NOT ADDED - see the twi
+docs/15_mcp_server.md	1	JsonApiHandlerWS.cpp:881-919	2bcca89547d9	void JsonApiHandlerWS::processLoginService(const Params &jso
 docs/15_mcp_server.md	1	JsonApiSession_test.cpp:1241-1244	b4880ec2a308	HttpTestRequest req; req.send(authenticated(Json{{ "action",
 docs/15_mcp_server.md	1	JsonApiSession_test.cpp:1248-1258	7b9b1c5813e9	const Json body = req.bodyJson(); EXPECT_EQ("/mcp", str(body
 docs/15_mcp_server.md	1	McpProxyHandler.cpp:129-132	52cd5a6f6b8e	// strip query string for path validation std::string path =
@@ -1396,19 +1397,19 @@ docs/15_mcp_server.md	1	auth.py:183-184	4faf7016af70	if self._ban_failures > 0 a
 docs/15_mcp_server.md	1	auth.py:40-45	272cbc9e4ecf	LOG = logging.getLogger("calaos_mcp.auth") # Written by the 
 docs/15_mcp_server.md	1	auth.py:72-81	0ae1a2431c8c	def _source_ip(request: Request, credential: str) -> str: # 
 docs/15_mcp_server.md	1	auth.py:80-117	5bdd45b4a10a	return ip return UNIDENTIFIED def _prune_locked(now: float) 
-docs/15_mcp_server.md	1	client.py:124-128	e70359010c70	""" kind = event.get("type_str", "") data = event.get("data"
-docs/15_mcp_server.md	1	client.py:144-146	1fce3815bd00	def _next_id(self) -> str: self._msg_counter += 1 return f"m
-docs/15_mcp_server.md	1	client.py:148-153	3167479623a6	async def _request(self, msg_type: str, data: dict | None = 
-docs/15_mcp_server.md	1	client.py:148-167	3c2c5ddcf20b	async def _request(self, msg_type: str, data: dict | None = 
+docs/15_mcp_server.md	1	client.py:127-131	e70359010c70	""" kind = event.get("type_str", "") data = event.get("data"
+docs/15_mcp_server.md	1	client.py:150-152	1fce3815bd00	def _next_id(self) -> str: self._msg_counter += 1 return f"m
+docs/15_mcp_server.md	1	client.py:154-159	3167479623a6	async def _request(self, msg_type: str, data: dict | None = 
+docs/15_mcp_server.md	1	client.py:154-173	3c2c5ddcf20b	async def _request(self, msg_type: str, data: dict | None = 
 docs/15_mcp_server.md	1	client.py:16	e61408f21915	import websockets
-docs/15_mcp_server.md	1	client.py:173-181	f308bd35ca83	async def get_state(self, io_ids: list[str]) -> dict: # get_
-docs/15_mcp_server.md	1	client.py:185-188	1d652300f62f	async def autoscenario(self, scenario_type: str, **kwargs) -
-docs/15_mcp_server.md	1	client.py:23-27	59cbbce16061	_ALLOWED_ACTIONS = frozenset({ "get_home", "get_state", "get
-docs/15_mcp_server.md	1	client.py:30	d8f2156d3e53	_TOPOLOGY_EVENTS = frozenset({"io_added", "io_deleted", "roo
-docs/15_mcp_server.md	1	client.py:42-48	dfedd6733870	async def connect(self) -> None: """Start the background rec
-docs/15_mcp_server.md	1	client.py:50-63	ddfde4ffe8a8	async def _run_loop(self) -> None: delay = 1.0 while True: t
-docs/15_mcp_server.md	1	client.py:65-80	cba7e782abf6	def _on_disconnect(self) -> None: """Mark the connection dea
-docs/15_mcp_server.md	1	client.py:89-98	199ced73df11	msg_id = self._next_id() await ws.send(json.dumps({ "msg": "
+docs/15_mcp_server.md	1	client.py:179-187	f308bd35ca83	async def get_state(self, io_ids: list[str]) -> dict: # get_
+docs/15_mcp_server.md	1	client.py:192-194	1d652300f62f	async def autoscenario(self, scenario_type: str, **kwargs) -
+docs/15_mcp_server.md	1	client.py:26-30	59cbbce16061	_ALLOWED_ACTIONS = frozenset({ "get_home", "get_state", "get
+docs/15_mcp_server.md	1	client.py:33	d8f2156d3e53	_TOPOLOGY_EVENTS = frozenset({"io_added", "io_deleted", "roo
+docs/15_mcp_server.md	1	client.py:45-51	dfedd6733870	async def connect(self) -> None: """Start the background rec
+docs/15_mcp_server.md	1	client.py:53-66	ddfde4ffe8a8	async def _run_loop(self) -> None: delay = 1.0 while True: t
+docs/15_mcp_server.md	1	client.py:68-83	cba7e782abf6	def _on_disconnect(self) -> None: """Mark the connection dea
+docs/15_mcp_server.md	1	client.py:92-101	199ced73df11	msg_id = self._next_id() await ws.send(json.dumps({ "msg": "
 docs/15_mcp_server.md	1	config.py:15-19	ed4d152028a9	# Sentinel used when mcp_rate_limit<=0: the auth middleware 
 docs/15_mcp_server.md	1	config.py:37	a2d547cc1b5e	mcp_token: str
 docs/15_mcp_server.md	1	config.py:47-75	22686dadb70f	ban_failures: int = 20 ban_seconds: int = 120 @lru_cache(max
@@ -1430,26 +1431,24 @@ docs/15_mcp_server.md	1	server.py:52-61	7d13ed51e473	mcp = MCPServer( "calaos", 
 docs/15_mcp_server.md	1	server.py:63-76	8bdb67fd5118	# What the tools and CalaosClient raise for a bad argument, 
 docs/15_mcp_server.md	1	server.py:8-16	ffa38b6f4328	Architecture note: MCPServer's streamable_http_app() returns
 docs/15_mcp_server.md	1	src/bin/calaos_mcp/python/calaos_mcp/tools/_home.py:3-24	4cbcaf06539a	The calaos_server get_home action returns: { "home": [ # arr
-docs/15_mcp_server.md	1	src/bin/calaos_server/JsonApiHandlerWS.cpp:617-654	547b33a0edfb	} /* E4.1q. THE DOCUMENT IS HOISTED, NOT ADDED - see the twi
-docs/15_mcp_server.md	1	tools/_home.py:48-55	3fbd35124637	def is_writable(io: dict) -> bool: """Return True if the IO 
+docs/15_mcp_server.md	1	src/bin/calaos_server/JsonApiHandlerWS.cpp:881-919	2bcca89547d9	void JsonApiHandlerWS::processLoginService(const Params &jso
+docs/15_mcp_server.md	1	tools/_home.py:49-56	3fbd35124637	def is_writable(io: dict) -> bool: """Return True if the IO 
 docs/15_mcp_server.md	1	tools/audio.py:5-23	6ad65e3433e5	_ALLOWED_ACTIONS = frozenset({ "play", "pause", "stop", "nex
 docs/15_mcp_server.md	1	tools/audio.py:5-8	4c16143a66f9	_ALLOWED_ACTIONS = frozenset({ "play", "pause", "stop", "nex
-docs/15_mcp_server.md	1	tools/io.py:27-48	16c18853f2cc	def _validate_value(value: str, io: dict) -> str: var_type =
 docs/15_mcp_server.md	1	tools/scenario.py:26-46	9ff21948bbb9	async def run_scenario(client, scenario_id: str) -> dict: ""
 docs/15_mcp_server.md	2	McpProxyHandler.cpp:61-107	e1e7f6077aae	bool detectSmuggling(const std::string &headerBlock) { int c
 docs/15_mcp_server.md	2	__main__.py:75-87	967f8b940edd	log level name. Calaos uses 1..5 (CRITICAL..DEBUG). Anything
 docs/15_mcp_server.md	2	client.py:16	e61408f21915	import websockets
 docs/15_mcp_server.md	2	config.py:86-91	9c1edf59ab3e	if not mcp_token: raise RuntimeError("mcp_token not found in
 docs/15_mcp_server.md	2	safety.py:12-35	9fa2c5503a98	_ANSI_RE = re.compile(r"\x1b[[0-9;]*[A-Za-z]") _CTRL_RE = re
-docs/15_mcp_server.md	2	tools/io.py:27-48	16c18853f2cc	def _validate_value(value: str, io: dict) -> str: var_type =
-docs/18_stack_notes.md	1	ClimateBase.cpp:528-535	c0302f4dae88	const vector<ClimateMode> modes = supportedModes(); if (!mod
+docs/18_stack_notes.md	1	ClimateBase.cpp:588-595	c0302f4dae88	const vector<ClimateMode> modes = supportedModes(); if (!mod
 docs/18_stack_notes.md	1	ConditionOutput.cpp:280	cc5e6ee30b7d	if (out->get_type() == TSTRING && !out->hasComparableState()
 docs/18_stack_notes.md	1	ConditionOutput.cpp:93	0f943e2c7f9a	else if (params == "changed")
 docs/18_stack_notes.md	1	Device.cpp:33-38	e683cf73cf17	//Clients compare impl and family exactly; io.xml may spell 
-docs/18_stack_notes.md	1	Device.cpp:333-352	d82a0691907e	{ bool applied = false; if (!val.empty() && val[0] == '{') {
-docs/18_stack_notes.md	1	Device.cpp:514-522	ef6cd039001e	void Device::publish() { Json state = deviceState(); Params 
+docs/18_stack_notes.md	1	Device.cpp:357-376	d82a0691907e	{ bool applied = false; if (!val.empty() && val[0] == '{') {
+docs/18_stack_notes.md	1	Device.cpp:540-547	ef6cd039001e	void Device::publish() { Json state = deviceState(); Params 
 docs/18_stack_notes.md	1	Device.cpp:64-66	fd464275dbab	//The documented default: clients list only the items whose 
-docs/18_stack_notes.md	1	DeviceTemplates.cpp:352-365	cc4f13e73021	const string yaml = _("ESPHome takes no remote temperature o
+docs/18_stack_notes.md	1	DeviceTemplates.cpp:372-385	cc4f13e73021	const string yaml = _("ESPHome takes no remote temperature o
 docs/18_stack_notes.md	1	IO/DeviceTemplates.cpp:199-202	f44c36ac6412	text("object_id", _("Climate object id"), _("Object id of th
 docs/18_stack_notes.md	1	IO/DeviceTemplates.cpp:222	56bb131e60f1	{ "connected_status_topic", "{topic_prefix}/status" },
 docs/18_stack_notes.md	1	IO/DeviceTemplates.cpp:228-231	dfbd95218361	string esphomeTopic(const string &what, const string &way) {
@@ -1458,17 +1457,17 @@ docs/18_stack_notes.md	1	IO/InputSwitchTriple.cpp:96-100	b420d5eaf4df	//reset in
 docs/18_stack_notes.md	1	IO/OutputString.cpp:53-67	08a3ca45e3af	bool OutputString::set_value(string val) { if (!isEnabled())
 docs/18_stack_notes.md	1	IOBase.h:222-229	2310f1f870ed	virtual bool check_condition_value(std::string cvalue, bool 
 docs/18_stack_notes.md	1	IPCam.h:68	9094fda61f0b	* privacy: bool (to activate privacy mode)
-docs/18_stack_notes.md	1	ProxyClimate.cpp:564	3f1d02b41fda	/* A readback other than what was sent is a change made on t
-docs/18_stack_notes.md	1	RemoteUI.h:113	5730e9ee52e9	bool hasComparableState() override { return false; }
+docs/18_stack_notes.md	1	ProxyClimate.cpp:656	3f1d02b41fda	/* A readback other than what was sent is a change made on t
+docs/18_stack_notes.md	1	RemoteUI.h:122	5730e9ee52e9	bool hasComparableState() override { return false; }
 docs/18_stack_notes.md	1	Rules/ConditionOutput.cpp:209	d0ad84a0dee3	return out->check_condition_value(val, oper == "==");
 docs/18_stack_notes.md	1	Rules/ConditionStd.cpp:213	8eb0992f5959	sval = in->get_value_string();
 docs/18_stack_notes.md	1	docs/17_device_templates.md:27-29	1bba5eaec0e6	Le job « Build & test » de la CI exécute ce script après `ma
 docs/18_stack_notes.md	1	docs/17_device_templates.md:282-315	b2601586b265	## Température distante sur ESPHome ESPHome ne prend pas de 
 docs/18_stack_notes.md	1	src/bin/calaos_server/CalaosConfig.cpp:508	942b0156bb37	* read the log to learn that one of their rules stopped runn
-docs/18_stack_notes.md	1	src/bin/calaos_server/IO/Device.cpp:455-461	d9493fe6bad4	{ //impl is the key the factory used: IOFactory::registryKey
+docs/18_stack_notes.md	1	src/bin/calaos_server/IO/Device.cpp:479-485	d9493fe6bad4	{ //impl is the key the factory used: IOFactory::registryKey
 docs/18_stack_notes.md	1	src/bin/calaos_server/main.cpp:129-141	b2e91c29d6bc	srand(time(NULL)); char *gendocDir = argvOptionParam(argv, a
-docs/18_stack_notes.md	1	tests/core/DeviceTemplates_test.cpp:1314	b94f270f6409	TEST(DeviceTemplatesFrench, EveryTextOfEveryTemplateIsTransl
-docs/18_stack_notes.md	1	tests/core/DeviceTemplates_test.cpp:1332	fba70085abad	TEST_F(DeviceTemplatesTest, EveryTextOfEveryDeviceDocumentat
+docs/18_stack_notes.md	1	tests/core/DeviceTemplates_test.cpp:1339	b94f270f6409	TEST(DeviceTemplatesFrench, EveryTextOfEveryTemplateIsTransl
+docs/18_stack_notes.md	1	tests/core/DeviceTemplates_test.cpp:1357	fba70085abad	TEST_F(DeviceTemplatesTest, EveryTextOfEveryDeviceDocumentat
 docs/18_stack_notes.md	1	tests/core/InternalThermostatSafety_test.cpp:165	1b130a001096	//Timeouts of the tests that keep a sensor fresh are at leas
-docs/18_stack_notes.md	1	tests/core/ProxyClimate_test.cpp:333	b414dfd7dc23	bool runLoopUntil(const std::function<bool()> &pred, int tim
-docs/18_stack_notes.md	1	tests/core/ProxyClimate_test.cpp:703	34dc3b48fb99	ASSERT_TRUE(runLoopUntil([]()
+docs/18_stack_notes.md	1	tests/core/ProxyClimate_test.cpp:343	b414dfd7dc23	bool runLoopUntil(const std::function<bool()> &pred, int tim
+docs/18_stack_notes.md	1	tests/core/ProxyClimate_test.cpp:713	34dc3b48fb99	ASSERT_TRUE(runLoopUntil([]()

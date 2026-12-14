@@ -47,6 +47,12 @@ def _validate_set_ct(value: str, io: dict) -> str:
     if io.get("gui_type") not in _CT_GUI_TYPES or io.get("var_type", "bool") != "string":
         raise ValueError(
             f"set_ct is only valid on a light_dimmer or light_rgb IO, not {io.get('id')!r}")
+    # Only an Mqtt light with color temperature bounds supports it; the server
+    # refuses the others, and get_home omits the bounds for them.
+    if io.get("color_temp_min") is None or io.get("color_temp_max") is None:
+        raise ValueError(
+            f"IO {io.get('id')!r} does not support color temperature "
+            "(no color_temp_min/color_temp_max): set_ct is refused")
     arg = value[len("set_ct"):]
     if not value.startswith("set_ct") or not arg.startswith(" "):
         raise ValueError("Expected 'set_ct <kelvin>' or 'set_ct warm|neutral|cold'")
@@ -262,8 +268,9 @@ async def set_io_state(client, io_id: str, value: str) -> dict:
     Args:
         io_id: The unique IO identifier. Must be a writable (rw=true) IO.
         value: New value. For bool IOs: 'true'/'false'. For numeric: a number.
-            On a light_dimmer or light_rgb IO: 'set_ct <kelvin>' or
-            'set_ct warm|neutral|cold' sets the color temperature.
+            On a light_dimmer or light_rgb IO that reports color_temp_min and
+            color_temp_max: 'set_ct <kelvin>' or 'set_ct warm|neutral|cold'
+            sets the color temperature.
     """
     # A write is the one place where a stale topology is not acceptable: the
     # protected outputs come from this very read.

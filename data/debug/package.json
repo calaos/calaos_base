@@ -3,13 +3,10 @@
   "devDependencies": {
     "browser-sync": "^3.0.4",
     "gulp": "^5.0.1",
-    "gulp-clean": "^0.4.0",
     "gulp-clean-css": "^4.3.0",
     "gulp-concat": "^2.6.1",
     "gulp-html-minifier-terser": "^7.1.0",
-    "gulp-if": "^3.0.0",
-    "gulp-terser": "^2.1.0",
-    "gulp-useref": "^5.0.0"
+    "gulp-terser": "^2.1.0"
   },
   "engines": {
     "node": ">=14.0.0"
