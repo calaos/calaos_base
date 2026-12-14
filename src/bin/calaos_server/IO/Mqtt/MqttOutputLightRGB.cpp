@@ -119,11 +119,10 @@ void MqttOutputLightRGB::reportWithColorTemp(const ColorValue &c, bool s, bool c
     const bool emits = s != state || shown != color || !hasReported || s != reportedState || shown != reportedColor;
     report(shown, s);
 
+    //stateUpdated() already emitted the signal: a second one would run the
+    //rules of a learnt state
     if (ctChanged && !emits)
-    {
-        EmitSignalIO();
         emitChange();
-    }
 }
 
 void MqttOutputLightRGB::readValue()

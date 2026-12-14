@@ -52,6 +52,7 @@
 #include "MqttCtrl.h"
 #include "MqttWire.h"
 #include "OutputLightDimmer.h"
+#include "OutputLightRGB.h"
 
 using namespace Calaos;
 using namespace CalaosTest;
@@ -523,6 +524,63 @@ TEST_F(MqttStartupStateTest, ColorTempLightLearnsItsStateOnEachReconnection)
         EXPECT_EQ(hub + 1, w.hub);
         EXPECT_EQ(0, w.rules());
     }
+}
+
+//Off lamp whose white temperature alone changed during the outage.
+TEST_F(MqttStartupStateTest, RgbLightLearnsAColorTempOnlyChangeSilently)
+{
+    IOBase *o = make("MqttOutputLightRGB", "rgb_ct", {
+                                                         { "topic_pub", "t/rgb_ct/set" },
+                                                         { "data", "{\"color\": {\"hex\": \"__##VALUE_HEX##__\"}}" },
+                                                         { "path_state", "state" },
+                                                         { "on_value", "ON" },
+                                                         { "off_value", "OFF" },
+                                                         { "path_color_temp", "color_temp" },
+                                                         { "topic_get", "t/rgb_ct/get" },
+                                                     });
+    auto *light = dynamic_cast<OutputLightRGB *>(o);
+    ASSERT_NE(nullptr, light);
+    IOBase *runs = ruleRuns("rgb_ct");
+    ASSERT_NE(nullptr, runs);
+    Watch w("rgb_ct", runs);
+
+    const struct
+    {
+        int mired;
+        int kelvin;
+    } replies[] = { { 370, 2703 }, { 250, 4000 } };
+    for (const auto &reply: replies)
+    {
+        SCOPED_TRACE(reply.kelvin);
+        sidecarSends(MqttWire::encodeBrokerConnected());
+        Params pub;
+        ASSERT_TRUE(nextPublish(pub));
+        ASSERT_EQ("t/rgb_ct/get", pub["topic"]);
+
+        const int changes = w.changes;
+        const int hub = w.hub;
+        brokerSays("t/rgb_ct", "{\"state\":\"OFF\",\"color_temp\":" + std::to_string(reply.mired) + "}",
+                   false, [&]()
+                   {
+            return light->getColorTemp() == reply.kelvin;
+        });
+        EXPECT_FALSE(o->get_value_bool());
+        EXPECT_EQ(changes + 1, w.changes);
+        EXPECT_EQ(hub + 1, w.hub);
+        EXPECT_EQ(0, w.rules());
+    }
+
+    //The same change, unrequested, is a real one.
+    const int changes = w.changes;
+    const int hub = w.hub;
+    brokerSays("t/rgb_ct", "{\"state\":\"OFF\",\"color_temp\":300}", false, [&]()
+               {
+        return w.rules() > 0;
+    });
+    EXPECT_EQ(3333, light->getColorTemp());
+    EXPECT_EQ(1, w.rules());
+    EXPECT_EQ(changes + 1, w.changes);
+    EXPECT_EQ(hub + 1, w.hub);
 }
 
 TEST_F(MqttStartupStateTest, LiveLightMessageWithoutRequestFiresRules)
