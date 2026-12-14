@@ -41,7 +41,7 @@ public:
 	void on_message(const struct mosquitto_message *message);
     void messageRcv(sigc::slot<void, const struct mosquitto_message *> callback);
     void brokerConnected(sigc::slot<void> callback) { connectedCb = callback; }
-	void on_subcribe(int mid, int qos_count, const int *granted_qos);
+    void on_subcribe(int mid, int qos_count, const int *granted_qos);
     void on_error();
     void on_log(int level, const char *str);
     void publishTopic(const string topic, const string payload);

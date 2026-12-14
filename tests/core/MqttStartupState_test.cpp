@@ -165,7 +165,11 @@ void brokerSays(const std::string &topic, const std::string &payload, bool retai
         << "the server never acted on the message";
 
     //EventIOChanged is delivered from the loop, after the value: let it through.
-    ExternProcSpawn::runLoopUntil([]() { return false; }, 300);
+    ExternProcSpawn::runLoopUntil([]()
+                                  {
+        return false;
+    },
+                                  300);
 }
 
 //Rule signals and client notifications of one IO.
@@ -178,9 +182,12 @@ struct Watch
 
     explicit Watch(const std::string &id)
     {
-        hub = IOChangeHub::Instance().subscribe(id, [this](IOBase &) { rules++; });
+        hub = IOChangeHub::Instance().subscribe(id, [this](IOBase &)
+                                                {
+            rules++;
+        });
         events = EventManager::Instance().newEvent.connect([this, id](const CalaosEvent &ev)
-        {
+                                                           {
             if (ev.getType() == CalaosEvent::EventIOChanged &&
                 ev.toJson().at("data").value("id", "") == id)
                 changes++;
@@ -246,11 +253,17 @@ TEST_F(MqttStartupStateTest, RetainedSwitchReplayIsSilentLiveMessageFires)
     ASSERT_NE(nullptr, o);
     Watch w("s_ret");
 
-    brokerSays("t/s_ret", "ON", true, [&]() { return o->get_value_bool(); });
+    brokerSays("t/s_ret", "ON", true, [&]()
+               {
+        return o->get_value_bool();
+    });
     EXPECT_EQ(0, w.rules);
     EXPECT_EQ(0, w.changes);
 
-    brokerSays("t/s_ret", "OFF", false, [&]() { return w.rules > 0; });
+    brokerSays("t/s_ret", "OFF", false, [&]()
+               {
+        return w.rules > 0;
+    });
     EXPECT_FALSE(o->get_value_bool());
     EXPECT_EQ(1, w.rules);
     EXPECT_EQ(1, w.changes);
@@ -262,7 +275,10 @@ TEST_F(MqttStartupStateTest, RetainedEventsOptInKeepsTheReplayAsAnEvent)
     ASSERT_NE(nullptr, o);
     Watch w("s_opt");
 
-    brokerSays("t/s_opt", "ON", true, [&]() { return w.rules > 0; });
+    brokerSays("t/s_opt", "ON", true, [&]()
+               {
+        return w.rules > 0;
+    });
     EXPECT_TRUE(o->get_value_bool());
     EXPECT_EQ(1, w.changes);
 }
@@ -273,11 +289,17 @@ TEST_F(MqttStartupStateTest, RetainedStringReplayIsSilentLiveMessageFires)
     ASSERT_NE(nullptr, o);
     Watch w("str_ret");
 
-    brokerSays("t/str_ret", "hello", true, [&]() { return o->get_value_string() == "hello"; });
+    brokerSays("t/str_ret", "hello", true, [&]()
+               {
+        return o->get_value_string() == "hello";
+    });
     EXPECT_EQ(0, w.rules);
     EXPECT_EQ(0, w.changes);
 
-    brokerSays("t/str_ret", "world", false, [&]() { return w.rules > 0; });
+    brokerSays("t/str_ret", "world", false, [&]()
+               {
+        return w.rules > 0;
+    });
     EXPECT_EQ("world", o->get_value_string());
     EXPECT_EQ(1, w.changes);
 }
@@ -288,7 +310,10 @@ TEST_F(MqttStartupStateTest, RetainedLightReplayTellsClientsButNotRules)
     ASSERT_NE(nullptr, o);
     Watch w("l_ret");
 
-    brokerSays("t/l_ret", "{\"state\":\"ON\"}", true, [&]() { return w.changes > 0; });
+    brokerSays("t/l_ret", "{\"state\":\"ON\"}", true, [&]()
+               {
+        return w.changes > 0;
+    });
     EXPECT_TRUE(o->get_value_bool());
     EXPECT_EQ(0, w.rules);
 }
@@ -329,12 +354,18 @@ TEST_F(MqttStartupStateTest, ReplyToTheStateRequestIsSilentForRules)
     ASSERT_TRUE(nextPublish(pub));
     ASSERT_EQ("t/l_rep/get", pub["topic"]);
 
-    brokerSays("t/l_rep", "{\"state\":\"ON\"}", false, [&]() { return w.changes > 0; });
+    brokerSays("t/l_rep", "{\"state\":\"ON\"}", false, [&]()
+               {
+        return w.changes > 0;
+    });
     EXPECT_TRUE(o->get_value_bool());
     EXPECT_EQ(0, w.rules);
 
     //Only the first message answers the request: the next one is a real change.
-    brokerSays("t/l_rep", "{\"state\":\"OFF\"}", false, [&]() { return w.rules > 0; });
+    brokerSays("t/l_rep", "{\"state\":\"OFF\"}", false, [&]()
+               {
+        return w.rules > 0;
+    });
     EXPECT_FALSE(o->get_value_bool());
     EXPECT_EQ(2, w.changes);
 }
@@ -374,7 +405,10 @@ TEST_F(MqttStartupStateTest, ColorTempLightLearnsItsStateOnEachReconnection)
         const int changes = w.changes;
         brokerSays("t/ct_rec",
                    "{\"brightness\":127,\"state\":\"ON\",\"color_temp\":" + std::to_string(reply.mired) + "}",
-                   false, [&]() { return light->getColorTemp() == reply.kelvin; });
+                   false, [&]()
+                   {
+            return light->getColorTemp() == reply.kelvin;
+        });
         EXPECT_EQ(changes + 1, w.changes);
         EXPECT_EQ(0, w.rules);
     }
@@ -386,7 +420,10 @@ TEST_F(MqttStartupStateTest, LiveLightMessageWithoutRequestFiresRules)
     ASSERT_NE(nullptr, o);
     Watch w("l_live");
 
-    brokerSays("t/l_live", "{\"state\":\"ON\"}", false, [&]() { return w.rules > 0; });
+    brokerSays("t/l_live", "{\"state\":\"ON\"}", false, [&]()
+               {
+        return w.rules > 0;
+    });
     EXPECT_TRUE(o->get_value_bool());
     EXPECT_EQ(1, w.changes);
 }
