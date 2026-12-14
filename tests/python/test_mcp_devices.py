@@ -581,8 +581,15 @@ def test_get_io_state_omits_color_temp_when_absent():
     assert not any(k.startswith("color_") for k in out)
 
 
-def test_set_io_state_forwards_set_ct():
+def test_set_io_state_refuses_set_ct_on_a_lamp_without_ct():
     client = _lamp_client()
+    with pytest.raises(ValueError, match="color temperature"):
+        run(io.set_io_state(client, "lamp", "set_ct warm"))
+    assert client.sent == []
+
+
+def test_set_io_state_forwards_set_ct():
+    client = _lamp_client(color_temp_min="2700", color_temp_max="6500")
     out = run(io.set_io_state(client, "lamp", "set_ct warm"))
     assert client.sent == [("lamp", "set_ct warm")]
     assert out["value_sent"] == "set_ct warm"

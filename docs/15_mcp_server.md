@@ -524,7 +524,9 @@ La validation `set_io_state` (S14, `_validate_value` (`tools/io.py`)) dépend du
 - `float`, `int`, `double` — doivent parser en nombre **fini** : `inf`, `nan` et `1e999`
   (qui déborde en `inf`) sont refusés explicitement ; `int` exige en plus une valeur entière.
 - `set_ct <kelvin>` et `set_ct warm|neutral|cold` — acceptés uniquement sur un IO `light_dimmer` ou
-  `light_rgb` (`var_type` `string`) (kelvin : entier positif de 6
+  `light_rgb` (`var_type` `string`) qui expose `color_temp_min` et `color_temp_max` dans `get_home`
+  (seule une lampe Mqtt avec bornes CT le supporte ; sinon le message dit que l'IO n'a pas de
+  température de couleur) (kelvin : entier positif de 6
   chiffres au plus ; le serveur le ramène dans les bornes de la lampe). Toute autre forme
   commençant par `set_ct` est refusée ;
 - tout autre type — ASCII imprimable et Latin-1 uniquement, **256 caractères maximum**.
