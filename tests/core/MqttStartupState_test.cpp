@@ -41,6 +41,7 @@
 
 #include <cstring>
 #include <string>
+#include <utility>
 
 #include "CalaosCoreFixture.h"
 #include "EventManager.h"
@@ -283,6 +284,60 @@ TEST_F(MqttStartupStateTest, RetainedSwitchReplayIsSilentLiveMessageFires)
         return w.rules() > 0;
     });
     EXPECT_FALSE(o->get_value_bool());
+    EXPECT_EQ(1, w.rules());
+    EXPECT_EQ(2, w.hub);
+    EXPECT_EQ(1, w.changes);
+}
+
+TEST_F(MqttStartupStateTest, HubSubscriberWritingDuringALearntStateFiresRules)
+{
+    IOBase *o = makeSwitch("s_wr");
+    ASSERT_NE(nullptr, o);
+    IOBase *runs = ruleRuns("s_wr");
+    ASSERT_NE(nullptr, runs);
+    Watch w("s_wr", runs);
+
+    //A device that answers the learnt state by writing the same IO makes a real change.
+    bool wrote = false;
+    auto writer = IOChangeHub::Instance().subscribe("s_wr", [&wrote](IOBase &io)
+                                                    {
+        if (!std::exchange(wrote, true))
+            io.set_value(false);
+    });
+
+    brokerSays("t/s_wr", "ON", true, [&]()
+               {
+        return wrote;
+    });
+    EXPECT_FALSE(o->get_value_bool());
+    EXPECT_EQ(1, w.rules());
+    EXPECT_EQ(2, w.hub);
+    EXPECT_EQ(1, w.changes);
+}
+
+TEST_F(MqttStartupStateTest, SwitchTellsTheDevicesOnlyANewLearntState)
+{
+    IOBase *o = makeSwitch("s_same");
+    ASSERT_NE(nullptr, o);
+    IOBase *runs = ruleRuns("s_same");
+    ASSERT_NE(nullptr, runs);
+    Watch w("s_same", runs);
+
+    //Equal to the default value, the first learnt state is still told: it makes the value known.
+    brokerSays("t/s_same", "OFF", true, [&]()
+               {
+        return w.hub > 0;
+    });
+    EXPECT_TRUE(o->hasValue());
+    EXPECT_EQ(1, w.hub);
+
+    //The same state replayed again tells nothing; the live message after it is sequenced behind it.
+    sidecarSends(MqttWire::encodeMessage("t/s_same", "OFF", true));
+    brokerSays("t/s_same", "ON", false, [&]()
+               {
+        return w.rules() > 0;
+    });
+    EXPECT_TRUE(o->get_value_bool());
     EXPECT_EQ(1, w.rules());
     EXPECT_EQ(2, w.hub);
     EXPECT_EQ(1, w.changes);

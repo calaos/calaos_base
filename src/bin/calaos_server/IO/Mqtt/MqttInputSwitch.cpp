@@ -44,8 +44,13 @@ MqttInputSwitch::MqttInputSwitch(Params &p):
         cDebugDom("mqtt") << "New value on topic " << get_param("topic_sub");
         if (learningState)
         {
-            value = readValue();
-            EmitSignalIO();
+            //The first state is told even when it equals the default: it makes the value known
+            const bool v = readValue();
+            if (v != value || !hasValue())
+            {
+                value = v;
+                EmitSignalIO();
+            }
         }
         else
             hasChanged();

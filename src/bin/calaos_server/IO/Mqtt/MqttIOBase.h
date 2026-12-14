@@ -85,14 +85,14 @@ protected:
 
     void EmitSignalIO() override
     {
-        if (!learningState)
+        //Only this emission is learnt: a hub subscriber writing this IO meanwhile makes a real change
+        if (!std::exchange(learningState, false))
         {
             ThinIo<IoBaseT>::EmitSignalIO();
             return;
         }
         this->replayed = this->quietRules = true;
         ThinIo<IoBaseT>::EmitSignalIO();
-        this->replayed = this->quietRules = false;
     }
 
     static void retainedEventsDoc(IODoc *ioDoc)
