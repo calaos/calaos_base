@@ -542,10 +542,11 @@ boucle parcourt `ListeRule` de bout en bout (dérivé,
 [CalaosConfig.cpp:561-564](../src/bin/calaos_server/CalaosConfig.cpp)), et `auto_sc_mark` n'est
 consulté nulle part sur ce chemin. Les règles d'étape d'un scénario sont donc bien écrites dans
 `rules.xml` — elles portent l'attribut `auto_scenario` — et sont relues au démarrage, puis
-adoptées par `AutoScenario::checkScenarioRules()`. Celles qui portent l'attribut sans avoir été
-adoptées par un scénario sont supprimées par `ListeRoom::checkAutoScenario()`, qui resauvegarde
-ensuite les deux fichiers (dérivé,
-[ListeRoom.cpp:314-372](../src/bin/calaos_server/ListeRoom.cpp)).
+adoptées par `AutoScenario::checkScenarioRules()`, appelée par `ListeRoom::checkAutoScenario()`.
+Celles qui portent l'attribut sans avoir été adoptées ne sont **plus** supprimées : l'ancien balayage
+a été retiré, car une règle non réclamée est la donnée de quelqu'un d'autre. `checkAutoScenario()`
+resauvegarde ensuite les deux fichiers (dérivé,
+[ListeRoom.cpp:367-400](../src/bin/calaos_server/ListeRoom.cpp)).
 
 ⚠️ **Une règle désactivée est sauvegardée intacte.** Depuis E4.2e/T3.18 (décision utilisateur),
 une règle qui référence un IO introuvable n'est plus amputée : elle est conservée avec toutes ses

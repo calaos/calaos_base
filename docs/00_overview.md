@@ -161,7 +161,7 @@ Modbus TCP du driver Wago (port 502 par défaut, dérivé,
   non vide fait un id valide, et les ids réels viennent de `calaos_installer`. Le serveur
   n'en génère lui-même que dans un seul cas — un IO créé par l'API JSON sans id reçoit
   `io_<n>`, le premier entier libre (dérivé,
-  [ListeRoom.cpp:497](../src/bin/calaos_server/ListeRoom.cpp) et
+  [ListeRoom.cpp:792](../src/bin/calaos_server/ListeRoom.cpp) et
   [Calaos.cpp:30-44](../src/bin/calaos_server/Calaos.cpp)).
 - L'id est **immuable** après construction : `set_param("id")` refuse et journalise, seul
   `IOBase::renameId()` change l'id *et* la clé de la table de hachage
