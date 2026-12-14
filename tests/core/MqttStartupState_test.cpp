@@ -427,3 +427,38 @@ TEST_F(MqttStartupStateTest, LiveLightMessageWithoutRequestFiresRules)
     EXPECT_TRUE(o->get_value_bool());
     EXPECT_EQ(1, w.changes);
 }
+
+TEST_F(MqttStartupStateTest, EmptyTopicGetAsksNothing)
+{
+    ASSERT_NE(nullptr, makeLight("l_empty", { { "topic_get", "" } }));
+
+    sidecarSends(MqttWire::encodeBrokerConnected());
+    Params pub;
+    EXPECT_FALSE(nextPublish(pub, 500)) << "unexpected publish on " << pub["topic"];
+}
+
+TEST_F(MqttStartupStateTest, UnansweredStateRequestExpires)
+{
+    IOBase *o = makeLight("l_late", { { "topic_get", "t/l_late/get" } });
+    ASSERT_NE(nullptr, o);
+    Watch w("l_late");
+
+    sidecarSends(MqttWire::encodeBrokerConnected());
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    ASSERT_EQ("t/l_late/get", pub["topic"]);
+
+    //No answer within the window: a later message is a real change again.
+    ExternProcSpawn::runLoopUntil([]()
+                                  {
+        return false;
+    },
+                                  5500);
+
+    brokerSays("t/l_late", "{\"state\":\"ON\"}", false, [&]()
+               {
+        return w.rules > 0;
+    });
+    EXPECT_TRUE(o->get_value_bool());
+    EXPECT_EQ(1, w.rules);
+}
