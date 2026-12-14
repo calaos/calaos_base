@@ -334,7 +334,7 @@ bool    deleteIO(IOBase *io, bool modify = false,
 - `createIO()` construit via `IOFactory` et **donne la propriété à `room`**. Rend `nullptr`
   si la création a échoué (type inconnu) ou si l'id a été rejeté comme doublon — et dans ce
   dernier cas l'IO à moitié construit est détruit ici, jamais laissé attaché à la pièce
-  (dérivé, [ListeRoom.cpp:515-555](../src/bin/calaos_server/ListeRoom.cpp)). Un `room` nul
+  (dérivé, [ListeRoom.cpp:779-848](../src/bin/calaos_server/ListeRoom.cpp)). Un `room` nul
   est refusé et journalisé.
 - `delete_io()` est la moitié **propriété** : elle retire l'IO de la pièce qui le possède.
   `del=false` **transfère** la propriété à l'appelant (l'IO reste résolvable par id).

@@ -31,8 +31,8 @@ docs/01_core_data_model.md	1	JsonApi.cpp:320-325	12d31a2b2264	return false; } re
 docs/01_core_data_model.md	1	JsonApi.cpp:918	cc80c51582ae	if (io->get_type() == TINT)
 docs/01_core_data_model.md	1	ListeRoom.cpp:235-243	ff22b5d848fc	{ //Non-owning observation, the room keeps the ownership. IO
 docs/01_core_data_model.md	1	ListeRoom.cpp:413-437	8497a03a4133	if (uid.empty()) continue; if (claimed.insert(uid).second) c
-docs/01_core_data_model.md	1	ListeRoom.cpp:515-555	449dd5651c1b	std::error_code ec; std::filesystem::remove(path, ec); const
 docs/01_core_data_model.md	1	ListeRoom.cpp:63-124	6ff2c39c595f	{ //~Room() reaches ListeRule, EventManager and, through the
+docs/01_core_data_model.md	1	ListeRoom.cpp:779-848	509a7ac92d48	IOBase* ListeRoom::createIO(Params param, Room *room) { //A 
 docs/01_core_data_model.md	1	ListeRoom.cpp:839	af3343937d28	EventManager::create(CalaosEvent::EventIOAdded,
 docs/01_core_data_model.md	1	ListeRoom.h:39-59	755d5fe85e61	/* ---------------------------------------------------------
 docs/01_core_data_model.md	1	ListeRoom.h:86-127	196a58dbc479	/* ---------------------------------------------------------
@@ -526,8 +526,8 @@ docs/04_scenarios.md	1	ListeRoom.cpp:398	371cfc933f60	Config::Instance().SaveCon
 docs/04_scenarios.md	1	ListeRoom.cpp:40-49	20f64cf8efce	/* NOT a third configuration file, and it must never become 
 docs/04_scenarios.md	1	ListeRoom.cpp:470-552	3dcaa99031b7	void ListeRoom::snapshotAutoScenariosBeforeUpload() { Json s
 docs/04_scenarios.md	1	ListeRoom.cpp:506-516	38e0fd9bf963	return; //ordinary startup, no upload behind it std::ostring
-docs/04_scenarios.md	1	ListeRoom.cpp:536-551	d3909955bc22	if (lost.empty()) return; string report = "The configuration
-docs/04_scenarios.md	1	ListeRoom.cpp:555-590	646fb6770c1e	vector<string> ListeRoom::diffLostAutoScenarios(const vector
+docs/04_scenarios.md	1	ListeRoom.cpp:539-549	9d17f8135337	string report = "The configuration that was uploaded no long
+docs/04_scenarios.md	1	ListeRoom.cpp:572-578	9d73528027f6	/* The name the user gave it comes first and the uid is the 
 docs/04_scenarios.md	1	ListeRoom.cpp:632-633	f7daa82fb615	if (!modify) //only touches the rules if modify is not set L
 docs/04_scenarios.md	1	ListeRoom.cpp:638-689	9ca77bf9f728	* the IO looks like. This used to be gated on a hardcoded gu
 docs/04_scenarios.md	1	ListeRoom.h:186-189	90f4a7a91c0b	void addScenarioCache(Scenario *sc); void delScenarioCache(S
@@ -919,18 +919,19 @@ docs/08_http_api.md	1	JsonApiHandlerWS.cpp:124-195	f7e49653b4e2	//Every live han
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:160	da39a3ee5e6b	
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:186-187	c2b7df6201fd	}
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:200	01a1c7b6df3b	* the escaping moves from jansson's UPPERCASE \u00E9 to nloh
-docs/08_http_api.md	1	JsonApiHandlerWS.cpp:306-319	c60335d0a195	cDebugDom("network") << describeRequestForLog(jsonRootDoc); 
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:381-435	ff2c96cf6871	if (jsonRoot["msg"] == "get_home") processGetHome(jsonData, 
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:381-444	2ecb2e0a14f1	if (jsonRoot["msg"] == "get_home") processGetHome(jsonData, 
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:389-394	247d13782a26	else if (jsonRoot["msg"] == "get_param") processGetParam(jso
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:405-464	0dfaa989ffe7	else if (jsonRoot["msg"] == "get_timerange") processGetTimer
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:441-442	6763d30555ad	// else if (jsonParam["action"] == "config") // processConfi
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:489	8065d1a5081f	sendJsonNoData("get_state", client_id);
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:550	e153f029c63a	sendJsonNoData("get_io", client_id);
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:618	db6a4442e0ba	sendJson("audio", {{"error", "unkown audio_action" }} , clie
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:630	b119bb7e8f51	if (msg == "get_album")
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:71-81	9eff560d3f1b	* "fixed" here - and ANY OTHER TYPE (object, array, null) th
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:746-749	defaba3fc2ae	//T3.18: manual re-enable of a scenario disabled by a missin
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:750-751	46bef4d83b97	else sendJson("autoscenario", {{ "error", "unknown autoscena
-docs/08_http_api.md	1	JsonApiHandlerWS.cpp:775-781	07f29349986b	if (jsonReq["action"] == "change_cred") { bool ok = changeCr
+docs/08_http_api.md	1	JsonApiHandlerWS.cpp:775-782	e5a14d560ba4	if (jsonReq["action"] == "change_cred") { bool ok = changeCr
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:881-919	2bcca89547d9	void JsonApiHandlerWS::processLoginService(const Params &jso
 docs/08_http_api.md	1	JsonApiHandlerWS.cpp:897	69a6422b385e	sendJson("login_service", {{ "success", "false" }, { "error"
 docs/08_http_api.md	1	LuaScript/ScriptExec.cpp:162	44ff8dfafbb7	Params p;

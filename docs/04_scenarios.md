@@ -1059,7 +1059,7 @@ d'événements dès la réponse sortie, alors que le canal d'alerte est différ�
 mise en file pendant le put est jetée à tous les coups
 (dérivé, `JsonApiHandlerHttp.cpp:1013-1018`, `CalaosConfig.cpp:42`, `:345`).
 
-Texte exact de l'alerte (dérivé, `ListeRoom.cpp:536-551`) :
+Texte exact de l'alerte (dérivé, `ListeRoom.cpp:539-549`) :
 
 ```
 The configuration that was uploaded no longer carries scenario data this server had:
@@ -1072,7 +1072,7 @@ The one that was in place before it was backed up first, under <config>/backups.
 ```
 
 Le **nom** d'abord, l'uid en repli : le nom est ce que l'utilisateur reconnaît, l'uid est ce que le
-modèle range (dérivé, `ListeRoom.cpp:555-590`).
+modèle range (dérivé, `ListeRoom.cpp:572-578`).
 
 ---
 

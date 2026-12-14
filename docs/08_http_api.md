@@ -121,7 +121,7 @@ forme. Les conséquences observables (dérivées du code, pas capturées) :
 
 | Erreur du client | Ce que fait le serveur | Ce que reçoit le client |
 |---|---|---|
-| Requête WS avec les arguments à la racine (pas de `data`) | `jsonData` reste vide, `jdata` est `nullptr` | `get_state` / `get_io` : enveloppe nue `{"msg":"get_state","msg_id":"7"}` sans clé `data` ([JsonApiHandlerWS.cpp:306-319](../src/bin/calaos_server/JsonApiHandlerWS.cpp)) |
+| Requête WS avec les arguments à la racine (pas de `data`) | `jsonData` reste vide, `jdata` est `nullptr` | `get_state` / `get_io` : enveloppe nue `{"msg":"get_state","msg_id":"7"}` sans clé `data` ([JsonApiHandlerWS.cpp:489](../src/bin/calaos_server/JsonApiHandlerWS.cpp), [JsonApiHandlerWS.cpp:550](../src/bin/calaos_server/JsonApiHandlerWS.cpp)) |
 | idem, sur `get_param` / `set_param` / `del_param` | `id` vide → IO introuvable | `{"error":"wrong io/param"}` |
 | idem, sur `set_state` | `id` vide → échec | `{"success":"false"}` |
 | idem, sur `audio` / `audio_db` | le lecteur tolérant de `audio_action` renvoie `""` sur une racine qui n'est pas un objet | `{"error":"unkown audio_action"}` |
@@ -2320,7 +2320,7 @@ marque du repli dans la réponse : il reçoit simplement une image plus lourde.
 
 En cas de succès, la session qui a fait le changement est **déconnectée**
 (`loggedin = false`) : il faut se relogguer avec les nouveaux identifiants
-([JsonApiHandlerWS.cpp:775-781](../src/bin/calaos_server/JsonApiHandlerWS.cpp)).
+([JsonApiHandlerWS.cpp:775-782](../src/bin/calaos_server/JsonApiHandlerWS.cpp)).
 Sa connexion reste ouverte ; ses jetons de capture caméra sont révoqués.
 
 Sont fermées, parce qu'elles reposent sur les anciens `cn_user`/`cn_pass` :
