@@ -109,7 +109,7 @@ jobs:
             ${{ env.REGISTRY_IMAGE }}:${{ steps.calaos_version.outputs.version_bumped }}
 
       - name: Create Tag
-        uses: negz/create-tag@39bae1e0932567a58c20dea5a1a0d18358503320 # v1.0.3
+        uses: negz/create-tag@8dce6c9d9b12d161abe01c02d2b03f19e2e9e9bb # v2.0.0
         with:
           version: ${{ steps.calaos_version.outputs.version_bumped }}
           token: ${{ secrets.ACTION_DISPATCH }}
