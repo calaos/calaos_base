@@ -1,0 +1,350 @@
+/******************************************************************************
+ **  Copyright (c) 2006-2026, Calaos. All Rights Reserved.
+ **
+ **  This file is part of Calaos.
+ **
+ **  Calaos is free software; you can redistribute it and/or modify
+ **  it under the terms of the GNU General Public License as published by
+ **  the Free Software Foundation; either version 3 of the License, or
+ **  (at your option) any later version.
+ **
+ **  Calaos is distributed in the hope that it will be useful,
+ **  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ **  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ **  GNU General Public License for more details.
+ **
+ **  You should have received a copy of the GNU General Public License
+ **  along with Foobar; if not, write to the Free Software
+ **  Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
+ **
+ ******************************************************************************/
+
+/*
+ * State learnt at startup over MQTT: a retained message replayed by the broker
+ * on an event input updates the value without firing rules, and a light with
+ * `topic_get` asks the device for its state on every broker connection, the
+ * reply updating the state without firing rules either.
+ *
+ * Same stand-in sidecar as core/MqttOutputLightDimmer_test: frames the server
+ * writes are the publishes, frames written here come from the "broker".
+ * "Fires rules" is observed through IOChangeHub, which ListeRule notifies on
+ * every rule signal; "tells the clients" through EventIOChanged.
+ */
+
+#include <gtest/gtest.h>
+
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+
+#include <cstring>
+#include <string>
+
+#include "CalaosCoreFixture.h"
+#include "EventManager.h"
+#include "ExternProc.h"
+#include "ExternProcSpawnHarness.h"
+#include "IOChangeHub.h"
+#include "MqttBrokersList.h"
+#include "MqttCtrl.h"
+#include "MqttWire.h"
+
+using namespace Calaos;
+using namespace CalaosTest;
+
+namespace
+{
+
+const char *const kHost = "192.0.2.63";
+const char *const kPort = "1888";
+
+struct Session
+{
+    bool ok = false;
+    int fd = -1;
+    std::string rx;
+};
+
+Session &session()
+{
+    static Session *s = nullptr;
+    if (s)
+        return *s;
+
+    s = new Session();
+
+    //The sidecar must stay alive, or the server respawns it and drops us.
+    if (!ExternProcSpawn::install("calaos_mqtt", 0, 600))
+        return *s;
+
+    Params bp;
+    bp.Add("host", kHost);
+    bp.Add("port", kPort);
+    MqttBrokersList::Instance().get_ctrl(bp);
+
+    if (!ExternProcSpawn::runLoopUntil(
+            []()
+            {
+        return !ExternProcSpawn::launches("calaos_mqtt").empty();
+            },
+            8000))
+        return *s;
+
+    const auto argv = ExternProcSpawn::launches("calaos_mqtt")[0];
+    if (argv.size() < 3)
+        return *s;
+
+    s->fd = ::socket(AF_UNIX, SOCK_STREAM, 0);
+    struct sockaddr_un remote;
+    ::memset(&remote, 0, sizeof(remote));
+    remote.sun_family = AF_UNIX;
+    ::strncpy(remote.sun_path, argv[2].c_str(), sizeof(remote.sun_path) - 1);
+    if (s->fd < 0 || ::connect(s->fd, (struct sockaddr *)&remote, sizeof(remote)) != 0)
+        return *s;
+
+    //The config frame is the proof the server accepted us.
+    ExternProcMessage frame;
+    s->ok = ExternProcSpawn::runLoopUntil([&]()
+                                          {
+        char buf[4096];
+        const ssize_t n = ::recv(s->fd, buf, sizeof(buf), MSG_DONTWAIT);
+        if (n > 0)
+            s->rx.append(buf, buf + n);
+        return frame.processFrameData(s->rx) && frame.isValid();
+    },
+                                          8000);
+
+    return *s;
+}
+
+//Next frame the server wrote that is a publish (the config frame is skipped).
+bool nextPublish(Params &out, int timeoutMs = 5000)
+{
+    Session &s = session();
+    ExternProcMessage frame;
+    bool got = false;
+
+    ExternProcSpawn::runLoopUntil([&]()
+                                  {
+        char buf[4096];
+        const ssize_t n = ::recv(s.fd, buf, sizeof(buf), MSG_DONTWAIT);
+        if (n > 0)
+            s.rx.append(buf, buf + n);
+
+        while (frame.processFrameData(s.rx) && frame.isValid())
+        {
+            Params p;
+            const bool decoded = MqttWire::decodeMessage(frame.getPayload(), p);
+            frame.clear();
+            if (decoded && !p.Exists("action"))
+            {
+                out = p;
+                got = true;
+                return true;
+            }
+        }
+        return false;
+    },
+                                  timeoutMs);
+
+    return got;
+}
+
+void sidecarSends(const std::string &json)
+{
+    const std::string raw = ExternProcMessage(json).getRawData();
+    ASSERT_EQ((ssize_t)raw.size(), ::send(session().fd, raw.data(), raw.size(), 0));
+}
+
+void brokerSays(const std::string &topic, const std::string &payload, bool retained,
+                const std::function<bool()> &settled)
+{
+    sidecarSends(MqttWire::encodeMessage(topic, payload, retained));
+    ASSERT_TRUE(ExternProcSpawn::runLoopUntil(settled, 5000))
+        << "the server never acted on the message";
+
+    //EventIOChanged is delivered from the loop, after the value: let it through.
+    ExternProcSpawn::runLoopUntil([]() { return false; }, 300);
+}
+
+//Rule signals and client notifications of one IO.
+struct Watch
+{
+    int rules = 0;
+    int changes = 0;
+    IOChangeHub::Subscription hub;
+    sigc::connection events;
+
+    explicit Watch(const std::string &id)
+    {
+        hub = IOChangeHub::Instance().subscribe(id, [this](IOBase &) { rules++; });
+        events = EventManager::Instance().newEvent.connect([this, id](const CalaosEvent &ev)
+        {
+            if (ev.getType() == CalaosEvent::EventIOChanged &&
+                ev.toJson().at("data").value("id", "") == id)
+                changes++;
+        });
+    }
+    ~Watch() { events.disconnect(); }
+};
+
+} //namespace
+
+class MqttStartupStateTest: public CoreFixture
+{
+protected:
+    void SetUp() override
+    {
+        CoreFixture::SetUp();
+        loadConfig();
+        ASSERT_TRUE(session().ok) << "stand-in sidecar not set up";
+    }
+
+    IOBase *make(const std::string &type, const std::string &id, Params extra)
+    {
+        Params p = {
+            { "type", type },
+            { "id", id },
+            { "name", id },
+            { "host", kHost },
+            { "port", kPort },
+            { "topic_sub", "t/" + id },
+            { "enabled", "true" },
+            { "visible", "true" }
+        };
+        for (int i = 0; i < extra.size(); i++)
+        {
+            std::string k, v;
+            extra.get_item(i, k, v);
+            p.Add(k, v);
+        }
+        return createIO(p);
+    }
+
+    IOBase *makeSwitch(const std::string &id, Params extra = {})
+    {
+        extra.Add("on_value", "ON");
+        extra.Add("off_value", "OFF");
+        return make("MqttInputSwitch", id, extra);
+    }
+
+    IOBase *makeLight(const std::string &id, Params extra = {})
+    {
+        extra.Add("topic_pub", "t/" + id + "/set");
+        extra.Add("path", "state");
+        extra.Add("on_value", "ON");
+        extra.Add("off_value", "OFF");
+        extra.Add("data", "{\"state\": \"__##VALUE##__\"}");
+        return make("MqttOutputLight", id, extra);
+    }
+};
+
+TEST_F(MqttStartupStateTest, RetainedSwitchReplayIsSilentLiveMessageFires)
+{
+    IOBase *o = makeSwitch("s_ret");
+    ASSERT_NE(nullptr, o);
+    Watch w("s_ret");
+
+    brokerSays("t/s_ret", "ON", true, [&]() { return o->get_value_bool(); });
+    EXPECT_EQ(0, w.rules);
+    EXPECT_EQ(0, w.changes);
+
+    brokerSays("t/s_ret", "OFF", false, [&]() { return w.rules > 0; });
+    EXPECT_FALSE(o->get_value_bool());
+    EXPECT_EQ(1, w.rules);
+    EXPECT_EQ(1, w.changes);
+}
+
+TEST_F(MqttStartupStateTest, RetainedEventsOptInKeepsTheReplayAsAnEvent)
+{
+    IOBase *o = makeSwitch("s_opt", { { "retained_events", "true" } });
+    ASSERT_NE(nullptr, o);
+    Watch w("s_opt");
+
+    brokerSays("t/s_opt", "ON", true, [&]() { return w.rules > 0; });
+    EXPECT_TRUE(o->get_value_bool());
+    EXPECT_EQ(1, w.changes);
+}
+
+TEST_F(MqttStartupStateTest, RetainedStringReplayIsSilentLiveMessageFires)
+{
+    IOBase *o = make("MqttInputString", "str_ret", {});
+    ASSERT_NE(nullptr, o);
+    Watch w("str_ret");
+
+    brokerSays("t/str_ret", "hello", true, [&]() { return o->get_value_string() == "hello"; });
+    EXPECT_EQ(0, w.rules);
+    EXPECT_EQ(0, w.changes);
+
+    brokerSays("t/str_ret", "world", false, [&]() { return w.rules > 0; });
+    EXPECT_EQ("world", o->get_value_string());
+    EXPECT_EQ(1, w.changes);
+}
+
+TEST_F(MqttStartupStateTest, RetainedLightReplayTellsClientsButNotRules)
+{
+    IOBase *o = makeLight("l_ret");
+    ASSERT_NE(nullptr, o);
+    Watch w("l_ret");
+
+    brokerSays("t/l_ret", "{\"state\":\"ON\"}", true, [&]() { return w.changes > 0; });
+    EXPECT_TRUE(o->get_value_bool());
+    EXPECT_EQ(0, w.rules);
+}
+
+TEST_F(MqttStartupStateTest, LightsWithTopicGetAreAskedOnEveryConnection)
+{
+    ASSERT_NE(nullptr, makeLight("l_a", { { "topic_get", "t/l_a/get" } }));
+    ASSERT_NE(nullptr, makeLight("l_none"));
+    ASSERT_NE(nullptr, makeLight("l_b", { { "topic_get", "t/l_b/get" },
+                                          { "data_get", "{\"state\":\"\",\"brightness\":\"\"}" } }));
+
+    for (int connection = 0; connection < 2; connection++)
+    {
+        SCOPED_TRACE(connection);
+        sidecarSends(MqttWire::encodeBrokerConnected());
+
+        Params pub;
+        ASSERT_TRUE(nextPublish(pub));
+        EXPECT_EQ("t/l_a/get", pub["topic"]);
+        EXPECT_EQ("{\"state\": \"\"}", pub["payload"]);
+
+        ASSERT_TRUE(nextPublish(pub));
+        EXPECT_EQ("t/l_b/get", pub["topic"]);
+        EXPECT_EQ("{\"state\":\"\",\"brightness\":\"\"}", pub["payload"]);
+
+        EXPECT_FALSE(nextPublish(pub, 500)) << "unexpected publish on " << pub["topic"];
+    }
+}
+
+TEST_F(MqttStartupStateTest, ReplyToTheStateRequestIsSilentForRules)
+{
+    IOBase *o = makeLight("l_rep", { { "topic_get", "t/l_rep/get" } });
+    ASSERT_NE(nullptr, o);
+    Watch w("l_rep");
+
+    sidecarSends(MqttWire::encodeBrokerConnected());
+    Params pub;
+    ASSERT_TRUE(nextPublish(pub));
+    ASSERT_EQ("t/l_rep/get", pub["topic"]);
+
+    brokerSays("t/l_rep", "{\"state\":\"ON\"}", false, [&]() { return w.changes > 0; });
+    EXPECT_TRUE(o->get_value_bool());
+    EXPECT_EQ(0, w.rules);
+
+    //Only the first message answers the request: the next one is a real change.
+    brokerSays("t/l_rep", "{\"state\":\"OFF\"}", false, [&]() { return w.rules > 0; });
+    EXPECT_FALSE(o->get_value_bool());
+    EXPECT_EQ(2, w.changes);
+}
+
+TEST_F(MqttStartupStateTest, LiveLightMessageWithoutRequestFiresRules)
+{
+    IOBase *o = makeLight("l_live", { { "topic_get", "t/l_live/get" } });
+    ASSERT_NE(nullptr, o);
+    Watch w("l_live");
+
+    brokerSays("t/l_live", "{\"state\":\"ON\"}", false, [&]() { return w.rules > 0; });
+    EXPECT_TRUE(o->get_value_bool());
+    EXPECT_EQ(1, w.changes);
+}

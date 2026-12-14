@@ -8797,3 +8797,31 @@ core_MqttOutputLightDimmer_test_DEPENDENCIES = $(MQTT_OUTPUT_DIMMER_OBJECTS) \
                   $(CORE_TEST_DEPS) \
                   $(top_builddir)/src/lib/libcalaos_common.la
 endif
+
+#State learnt at startup: retained replays on event inputs fire no rule, lights
+#with topic_get are asked for their state on every broker connection.
+#Stand-in sidecar, no broker (same as core/MqttOutputLightDimmer_test).
+if HAVE_GTEST
+TESTS += core/MqttStartupState_test
+check_PROGRAMS += core/MqttStartupState_test
+core_MqttStartupState_test_SOURCES = core/MqttStartupState_test.cpp \
+                  core/CalaosCoreFixture.cpp \
+                  core/CalaosCoreFixture.h \
+                  core/ExternProcSpawnHarness.h
+core_MqttStartupState_test_CPPFLAGS = $(CORE_TEST_CPPFLAGS) \
+                  -I$(top_srcdir)/src/bin/calaos_server/IO/Mqtt
+MQTT_STARTUP_STATE_OBJECTS = \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/InputString.$(OBJEXT) \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/InputSwitch.$(OBJEXT) \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/OutputLight.$(OBJEXT) \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttBrokerslist.$(OBJEXT) \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttCtrl.$(OBJEXT) \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttInputString.$(OBJEXT) \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttInputSwitch.$(OBJEXT) \
+                  $(CALAOS_SERVER_BUILDDIR)/IO/Mqtt/MqttOutputLight.$(OBJEXT)
+core_MqttStartupState_test_LDADD = $(MQTT_STARTUP_STATE_OBJECTS) \
+                  $(CORE_TEST_LDADD)
+core_MqttStartupState_test_DEPENDENCIES = $(MQTT_STARTUP_STATE_OBJECTS) \
+                  $(CORE_TEST_DEPS) \
+                  $(top_builddir)/src/lib/libcalaos_common.la
+endif
