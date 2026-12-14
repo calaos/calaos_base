@@ -113,7 +113,7 @@ typedef enum { TBOOL, TINT, TSTRING, TUNKNOWN } DATA_TYPE;
 
 > ⚠️ Il n'existe **pas** de `TDOUBLE`. Le nom numérique est `TINT`, et c'est lui qu'il faut
 > tester (`io->get_type() == TINT`, dérivé,
-> [JsonApi.cpp:276, 279](../src/bin/calaos_server/JsonApi.cpp)).
+> [JsonApi.cpp:918, 927](../src/bin/calaos_server/JsonApi.cpp)).
 
 ### Paramètres standard (dans `Params`)
 
@@ -334,7 +334,7 @@ bool    deleteIO(IOBase *io, bool modify = false,
 - `createIO()` construit via `IOFactory` et **donne la propriété à `room`**. Rend `nullptr`
   si la création a échoué (type inconnu) ou si l'id a été rejeté comme doublon — et dans ce
   dernier cas l'IO à moitié construit est détruit ici, jamais laissé attaché à la pièce
-  (dérivé, [ListeRoom.cpp:511-551](../src/bin/calaos_server/ListeRoom.cpp)). Un `room` nul
+  (dérivé, [ListeRoom.cpp:515-555](../src/bin/calaos_server/ListeRoom.cpp)). Un `room` nul
   est refusé et journalisé.
 - `delete_io()` est la moitié **propriété** : elle retire l'IO de la pièce qui le possède.
   `del=false` **transfère** la propriété à l'appelant (l'IO reste résolvable par id).
@@ -353,7 +353,7 @@ bool    deleteIO(IOBase *io, bool modify = false,
 > aucune règle n'est ni désactivée ni détruite. Le retrait de la liste de scrutation
 > (`ListeRule::Remove(io)`), lui, a lieu **dans tous les cas** — il est piloté par « qui s'est
 > enregistré », pas par le drapeau (dérivé,
-> [ListeRoom.cpp:409-433](../src/bin/calaos_server/ListeRoom.cpp)).
+> [ListeRoom.cpp:413-437](../src/bin/calaos_server/ListeRoom.cpp)).
 
 > **`policy`** est passée à `ListeRule::RemoveRule()`. Le défaut, **`Disable`**, ne détruit
 > aucune règle : elle est conservée intacte et seulement marquée comme référençant un IO
@@ -795,7 +795,7 @@ Config::LoadConfigIO()
 
 ⚠️ **Charger une maison ne lève aucun event.** `Room::LoadFromXml()` construit et rattache
 les IOs en silence ; `EventIOAdded` a un unique site d'émission, `ListeRoom::createIO()`
-(`ListeRoom.cpp:564`), qui est le chemin **runtime** de l'API JSON. Un client connecté
+(`ListeRoom.cpp:568`), qui est le chemin **runtime** de l'API JSON. Un client connecté
 pendant le boot ne voit rien de la maison qui se construit — épinglé par
 `LoadingAHouseFromConfigRaisesNoEventAtAll`.
 

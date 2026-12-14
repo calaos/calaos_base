@@ -206,7 +206,7 @@ aussi au reste du serveur pour répondre `503 Too many connections` sur un socke
 ### login_service / serviceScope
 **Fichier :** [JsonApiHandlerWS.cpp](../src/bin/calaos_server/JsonApiHandlerWS.cpp)
 
-`processLoginService()` (`:617-654`) authentifie le sidecar via `mcp_service_token`, en
+`processLoginService()` (`:619-656`) authentifie le sidecar via `mcp_service_token`, en
 comparaison sécurisée (`secureCompare`) et **derrière le throttle de login** (`LoginThrottle`,
 partagé avec le login utilisateur). Un token de référence **vide n'accorde jamais l'accès**,
 quoi qu'envoie le client. Un échec renvoie une réponse d'erreur **puis ferme la
@@ -344,23 +344,23 @@ jamais `local_config.xml` de lui-même, un changement de réglage demande un **r
 
 ### client.py — CalaosClient
 WebSocket persistant vers `CALAOS_API_URL`. Premier message : `login_service` avec
-`mcp_service_token` (`:89-98`). Corrélation requête/réponse par `msg_id` de la forme
-`mcp-<n>` (`:144-146`), avec un **timeout de 10 s** par requête et une entrée de `_pending`
-qui n'est jamais fuitée, même sur annulation (`:148-167`).
+`mcp_service_token` (`:92-101`). Corrélation requête/réponse par `msg_id` de la forme
+`mcp-<n>` (`:150-152`), avec un **timeout de 10 s** par requête et une entrée de `_pending`
+qui n'est jamais fuitée, même sur annulation (`:154-173`).
 
 Le cache de `get_home` est invalidé sur les événements `io_added`, `io_deleted`,
-`room_changed` (`:30`, `:124-128`).
+`room_changed` (`:33`, `:127-131`).
 
 Reconnexion : boucle de fond démarrée par `connect()`, **non bloquante** — un tool appelé
 avant la première connexion lève `RuntimeError("Not connected to calaos_server yet…")`
-(`:42-48`, `:148-153`). Le backoff double à chaque échec et **plafonne à 60 s** ; une
-fermeture propre le remet à 1 s (`:50-63`). À chaque perte de connexion, toutes les requêtes
+(`:45-51`, `:154-159`). Le backoff double à chaque échec et **plafonne à 60 s** ; une
+fermeture propre le remet à 1 s (`:53-66`). À chaque perte de connexion, toutes les requêtes
 en vol sont résolues en `ConnectionError` plutôt que de laisser les appelants attendre leur
-timeout (`_on_disconnect`, `:65-80`).
+timeout (`_on_disconnect`, `:68-83`).
 
 Formats à respecter (appris à l'exécution, et documentés dans le code) :
 - `get_state` : requête `{"items": ["id1", "id2"]}` (tableau d'identifiants),
-  réponse `{"id1": "valeur", ...}` (dictionnaire plat) — `client.py:173-181`.
+  réponse `{"id1": "valeur", ...}` (dictionnaire plat) — `client.py:179-187`.
 - `get_home` : `home` est un **tableau** de pièces, les IOs sont sous `items` (pas `ios`),
   et **toutes** les valeurs scalaires sont des **chaînes** (`rw` = `"true"`/`"false"`). Le
   helper [tools/_home.py](../src/bin/calaos_mcp/python/calaos_mcp/tools/_home.py) centralise
@@ -501,7 +501,7 @@ avant d'appeler le serveur (`tools/audio.py:5-23`).
 
 ⚠️ **La condition d'inscriptibilité n'est pas le drapeau `rw`.** Se fier à `rw` seul marquait
 **tous les outputs en lecture seule** ; la règle réelle est portée par `is_writable()`
-(intégral, `tools/_home.py:48-55`) :
+(intégral, `tools/_home.py:49-56`) :
 
 ```python
 def is_writable(io: dict) -> bool:
@@ -584,10 +584,10 @@ traite comme des données et non des instructions (`safety.py:12-35`).
 Trois éléments du package sont **câblés mais jamais atteints**. Ils sont signalés ici pour
 qu'on ne les prenne pas pour des capacités disponibles :
 
-- **`CalaosClient.autoscenario()`** (`client.py:185-188`) : le passe-plat existe, **aucun des
+- **`CalaosClient.autoscenario()`** (`client.py:192-194`) : le passe-plat existe, **aucun des
   9 tools ne l'appelle**. Créer, modifier ou supprimer un scénario **n'est pas** une capacité
   offerte au LLM aujourd'hui.
-- **`client.py:23-27` `_ALLOWED_ACTIONS`** : ce `frozenset` d'actions « permises sous la
+- **`client.py:26-30` `_ALLOWED_ACTIONS`** : ce `frozenset` d'actions « permises sous la
   portée service » n'est **référencé nulle part** — il ne filtre rien. (Le `_ALLOWED_ACTIONS`
   de `tools/audio.py:5-8`, lui, est bien utilisé ; ce sont deux objets différents portant le
   même nom.) Le vrai cloisonnement est côté serveur, cf. § `serviceScope`.
@@ -607,7 +607,7 @@ qu'on ne les prenne pas pour des capacités disponibles :
 | ID | Mesure | Site |
 |---|---|---|
 | S1 | Secrets uniquement dans `local_config.xml`, jamais en variable d'environnement ; rédaction des blocs de 64 hex dans les logs du sidecar | `config.py:47-75`, `McpServerManager.cpp:326-346` |
-| S2 | Compte de service à portée restreinte (`login_service`/`serviceScope`) plutôt qu'admin | `JsonApiHandlerWS.cpp:617-654` |
+| S2 | Compte de service à portée restreinte (`login_service`/`serviceScope`) plutôt qu'admin | `JsonApiHandlerWS.cpp:619-656` |
 | S3 | Sanitisation anti-prompt-injection des sorties LLM | `safety.py:12-35` |
 | S5 | Regex stricte sur `/mcp/*` (anti path-traversal) | `McpProxyHandler.cpp:39-43` |
 | S6 | Socket Unix `0660` (pré-bind + chmod, pas le `0666` d'uvicorn) | `__main__.py:75-87` |

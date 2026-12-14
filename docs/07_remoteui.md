@@ -35,7 +35,7 @@ L'appareil peut :
 ```
 
 ⚠️ Rien dans le chemin RemoteUI n'impose TLS : la réponse de provisioning distribue une URL
-**`ws://`** en clair (dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:466`).
+**`ws://`** en clair (dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:613`).
 
 ---
 
@@ -50,7 +50,7 @@ Un IO de type `RemoteUI` représente un appareil embarqué dans le modèle de do
 
 ### Paramètres déclarés
 
-(dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:102-111`)
+(dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:103-112`)
 
 | Paramètre | Type | Obligatoire | Défaut | Description |
 |---|---|---|---|---|
@@ -71,13 +71,13 @@ Un IO de type `RemoteUI` représente un appareil embarqué dans le modèle de do
 (`RemoteUIProvisioningHandler.cpp:199`).
 
 Le constructeur pose aussi `set_param("gui_type", "remote_ui")` et, quand `visible` est absent,
-`set_param("visible", "false")` (dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:114`,
-`:131`).
+`set_param("visible", "false")` (dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:153`,
+`:167-168`).
 
 ⚠️ Plusieurs paramètres sont **lus sans être déclarés dans `ioDoc`** : `name`, `brightness`,
 `timeout`, `theme`, `room`, et les huit `screensaver_*`
-(dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:497-500`, `:514`, `:524` et
-`src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:378-385`). Ils n'apparaissent donc
+(dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:651`, `:658-660`, `:755` et
+`src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:461-466`). Ils n'apparaissent donc
 pas dans `io_doc.json`.
 
 ### Actions
@@ -106,10 +106,10 @@ ses IOs — et le faisait **avant** d'ajouter `<calaos:remote_ui>`. L'élément 
 **frère précédent immédiat** de l'appareil qu'il décrit, là où `LoadFromXml()` — qui a toujours
 regardé **à l'intérieur** de `<calaos:remote_ui>`, comme le format le documente — ne le trouvait
 jamais. Les informations étaient **écrites mais jamais relues**.
-(dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:42-66`.)
+(dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:43-67`.)
 
 **Écriture, désormais au bon endroit** (dérivé,
-`src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:258-267`) :
+`src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:262-271`) :
 
 ```cpp
 if (!device_info.empty())
@@ -124,10 +124,10 @@ if (!device_info.empty())
 }
 ```
 
-`cnode` est le `<calaos:remote_ui>` créé juste avant (`:241`).
+`cnode` est le `<calaos:remote_ui>` créé juste avant (`:245`).
 
 **Lecture, avec récupération des orphelins** (dérivé,
-`src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:143-161`) : si `node.child("calaos:device_info")`
+`src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:174-199`) : si `node.child("calaos:device_info")`
 est vide, `legacyRoomDeviceInfo(node)` remonte les frères **précédents** du nœud `remote_ui`,
 saute les nœuds non-éléments, et adopte le premier élément rencontré **s'il** s'appelle
 `calaos:device_info` — sinon il n'adopte rien (dérivé, `:64-80`). Un log le signale :
@@ -160,7 +160,7 @@ Singleton gérant toutes les connexions RemoteUI actives, instancié depuis `mai
 
 ### API publique
 
-(dérivé, `src/bin/calaos_server/RemoteUI/RemoteUIManager.h:86-131`)
+(dérivé, `src/bin/calaos_server/RemoteUI/RemoteUIManager.h:86-133`)
 
 ```cpp
 static RemoteUIManager &Instance();
@@ -196,14 +196,14 @@ size_t getConnectedHandlerCount() const;
 ### Authentification
 
 Le message signé est la concaténation `token:timestamp:nonce`
-(capturé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:410`, intégral) :
+(capturé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:517`, intégral) :
 
 ```cpp
 string message = token + ":" + timestamp + ":" + nonce;
 ```
 
-La clé HMAC est le paramètre **`device_secret`** de l'IO (`:406`), et le condensé est calculé par
-`HMAC(EVP_sha256(), …)` d'OpenSSL (`:415-418`).
+La clé HMAC est le paramètre **`device_secret`** de l'IO (`:513`), et le condensé est calculé par
+`HMAC(EVP_sha256(), …)` d'OpenSSL (`:522-525`).
 
 **En-têtes HTTP du handshake** (dérivé,
 `src/bin/calaos_server/RemoteUI/HMACAuthenticator.cpp:36-43`) : `Authorization` (forme
@@ -225,11 +225,11 @@ Le nonce doit faire **exactement 64 caractères hexadécimaux** (32 octets)
 Deux secrets sont comparés sur ce chemin, et **les deux** le sont en temps constant :
 
 - **Le MAC** — `HMACAuthenticator::constantTimeHexEquals(hmac, result, result_len)`
-  (dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:425`). L'implémentation garde d'abord
+  (dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:429`). L'implémentation garde d'abord
   la longueur, puis compare les octets bruts avec `CRYPTO_memcmp`
   (dérivé, `src/bin/calaos_server/RemoteUI/HMACAuthenticator.h:126-135`). L'ancien
   `std::string operator==` court-circuitait au premier octet différent, ce qui divulguait par le
-  temps de réponse combien de caractères de tête du MAC fourni étaient corrects (`RemoteUI.cpp:420-424`).
+  temps de réponse combien de caractères de tête du MAC fourni étaient corrects (`RemoteUI.cpp:424-428`).
 - **Le token** (T2.15) — la comparaison est faite par `JsonApi::secureCompare()`
   (capturé, `src/bin/calaos_server/RemoteUI/RemoteUIManager.cpp:96`, intégral) :
 
@@ -243,7 +243,7 @@ Deux secrets sont comparés sur ce chemin, et **les deux** le sont en temps cons
 
 ⚠️ **Elles ne sont pas dans `RemoteUISecurityLimits.h`.** Les trois constantes d'authentification
 sont publiques dans `RemoteUIManager.h` (extrait — les commentaires intercalaires sont omis,
-`src/bin/calaos_server/RemoteUI/RemoteUIManager.h:134`, `:135`, `:141`) :
+`src/bin/calaos_server/RemoteUI/RemoteUIManager.h:137`, `:138`, `:144`) :
 
 ```cpp
 static constexpr int MAX_ATTEMPTS_PER_MINUTE = 20;
@@ -366,7 +366,7 @@ L'authentification se fait au handshake (voir plus haut), et le rescan OTA est u
 
 Les deux champs de `remote_ui_relay_state` sont obligatoires, et une valeur du mauvais type est
 attrapée et ignorée avec un avertissement, sans réponse d'erreur
-(dérivé, `RemoteUIWebSocketHandler.cpp:192-297`).
+(dérivé, `RemoteUIWebSocketHandler.cpp:321-373`).
 
 ### Messages sortants (serveur → appareil)
 
@@ -375,23 +375,23 @@ attrapée et ignorée avec un avertissement, sans réponse d'erreur
 | `remote_ui_config` | Réponse à `remote_ui_get_config` (`getRemoteUIConfigMessage()`) | `RemoteUIWebSocketHandler.cpp:184-185` |
 | `remote_ui_io_states` | États initiaux des IOs référencés par les pages | `RemoteUIWebSocketHandler.cpp:258` |
 | `remote_ui_io_color_temp` | Juste après `remote_ui_io_states`, seulement si une lumière référencée a une température de couleur : `{ "<id>": { "color_temp", "color_temp_min", "color_temp_max", "color_mode" } }`, entiers en kelvins | `RemoteUIWebSocketHandler.cpp:450` |
-| `remote_ui_config_update` | Configuration complète poussée (voir ci-dessous) | `RemoteUIWebSocketHandler.cpp:435` |
+| `remote_ui_config_update` | Configuration complète poussée (voir ci-dessous) | `RemoteUIWebSocketHandler.cpp:466` |
 | `remote_ui_fw_update_available` | Firmware disponible | `OtaFirmwareManager.cpp:339` |
 | `remote_ui_set_relay` | `{ "relay": <int>, "state": <bool> }` | `IO/RemoteUI/RemoteUIOutputRelay.cpp:49-50` |
-| `remote_ui_set_brightness` | `{ "brightness": <int> }` | `IO/RemoteUI/RemoteUI.cpp:516-517` |
-| `remote_ui_set_page` | `{ "page_id": … }` | `IO/RemoteUI/RemoteUI.cpp:534-535` |
-| `remote_ui_notification` | `{ "message": … }` | `IO/RemoteUI/RemoteUI.cpp:570-571` |
+| `remote_ui_set_brightness` | `{ "brightness": <int> }` | `IO/RemoteUI/RemoteUI.cpp:678-679` |
+| `remote_ui_set_page` | `{ "page_id": … }` | `IO/RemoteUI/RemoteUI.cpp:761-762` |
+| `remote_ui_notification` | `{ "message": … }` | `IO/RemoteUI/RemoteUI.cpp:772-773` |
 | `event` | Événements d'IO de l'ensemble lisible, hérités de `JsonApiHandlerWS` (le firmware ne lit que `io_changed`) | `JsonApiHandlerWS.cpp:68` |
 
 ⚠️ Il n'existe **ni `auth_ok`/`auth_fail`, ni `io_state`, ni `relay_set`, ni `config_update`, ni
 `ota_update`** — ces six noms figuraient dans ce document avant la revue E4.5e ; aucun n'est émis.
 
 Clés de `remote_ui_config_update` (dérivé,
-`src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:425-476`) : `name`, `brightness`
+`src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:457-512`) : `name`, `brightness`
 (⚠️ **seulement s'il est réglé**, T3.74), `grid_height`, `grid_width`, les huit `screensaver_*`,
 `pages`, `room`
 (`name`/`type`/`hits`, seulement si la pièce est trouvée), et `io_items` — un tableau projeté par
-`JsonApi::buildJsonIO(io, jio, IoProjection::DeviceConfig)` (`:469`).
+`JsonApi::buildJsonIO(io, jio, IoProjection::DeviceConfig)` (`:502`).
 
 ⚠️ Fuseaux horaires : `screensaver_clock_timezone` et le `clock_timezone` des widgets Clock sont des
 chaînes POSIX (`setenv("TZ")` côté écran). À l'envoi, le serveur calcule la valeur (dérivé,
@@ -444,15 +444,15 @@ Clés de `remote_ui_fw_update_available` (dérivé,
 - `buildJsonState()` peut différer son callback à cause de requêtes audio asynchrones : la
   complétion est gardée par le jeton, et la branche d'abandon **libère** le résultat dont elle
   détient la propriété — `json_decref(jret); //we own the result, avoid leaking it`
-  (dérivé, `src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:341-352`).
+  (dérivé, `src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:358-369`).
 - Parse de grille **non lançante** : `parseGridDimension()` borne à `[1, 1000]` et retombe sur
   3×3, pour qu'une valeur malformée venue de l'appareil ne remonte pas une exception dans la
-  boucle d'événements (dérivé, `src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.h:98-106`,
+  boucle d'événements (dérivé, `src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.h:99-107`,
   appelée `…cpp:270-271`).
 - Une nouvelle connexion pour un appareil déjà connecté **ferme proprement l'ancienne**, avec le
   code de fermeture `1000` et la raison `replaced by new connection`
-  (dérivé, `src/bin/calaos_server/RemoteUI/RemoteUIManager.cpp:401-402`) ; le retrait vérifie
-  l'identité du pointeur pour ne pas déréférencer un handler déjà remplacé (`:416`).
+  (dérivé, `src/bin/calaos_server/RemoteUI/RemoteUIManager.cpp:414-415`) ; le retrait vérifie
+  l'identité du pointeur pour ne pas déréférencer un handler déjà remplacé (`:429`).
 
 ✅ **Corrigé par [T3.68](refactoring/T3.68.md)** : `getRemoteUIConfigMessage()` lisait
 `brightness` et `timeout` par un `std::stoi` nu sur des paramètres **ni déclarés ni défaultés**, et
@@ -462,7 +462,7 @@ l'appareil ne recevait **aucune** réponse `remote_ui_config`. Les deux passent 
 ⚠️ **`getBrightness()` (défaut 100) a été SUPPRIMÉ par [T3.74](refactoring/T3.74.md)** : ce défaut
 contredisait le 80 de l'appareil et de la spécification de wire. `brightness` n'est plus posé que
 lorsque le param est réglé et lisible (`RemoteUI::putBrightnessIfSet()`), et l'écran retombe sinon
-sur sa propre valeur (dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:611-618`). Le `try` de `processApi()` est coupé en
+sur sa propre valeur (dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:646-653`). Le `try` de `processApi()` est coupé en
 deux : le parse garde son nom, le service du message est nommé
 `unhandled failure while serving <msg>` (dérivé,
 `src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:133-197`).
@@ -476,7 +476,7 @@ d'événements**, emportant toute la configuration déclarée après. La lecture
 **absent** et le widget tombe dans le contrôle voisin qui écarte déjà tout widget sans
 `type`/`x`/`y`. Chaque widget écarté est signalé sur le canal différé mail/push du chargement de
 configuration (`Config::reportConfigAlert()`), avec l'écran, la page et le widget concernés
-(dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:241-292`).
+(dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:245-296`).
 
 ---
 
@@ -509,8 +509,8 @@ revue E4.5e.
 - **Retour appareil → serveur** : le handler retrouve l'IO par le triplet
   `type == "RemoteUIOutputRelay"` + `remote_ui_id` + `relay_num`, puis appelle
   `updateStateFromDevice(state)` — qui met l'état à jour **sans reboucler** vers l'appareil
-  (dérivé, `src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:308-315`). Si aucun IO ne
-  correspond, un avertissement est journalisé (`:324-325`).
+  (dérivé, `src/bin/calaos_server/RemoteUI/RemoteUIWebSocketHandler.cpp:325-332`). Si aucun IO ne
+  correspond, un avertissement est journalisé (`:341-342`).
 
 ---
 
@@ -644,7 +644,7 @@ Les clés de `device_info` réellement consommées, et le paramètre d'IO où ch
 
 ### Réponse
 
-(dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:457-476`)
+(dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:477-496`)
 
 ```json
 {
@@ -664,7 +664,7 @@ En cas d'échec : `{"status": "error", "error": "…"}`
 E4.5e ; les six clés ci-dessus sont la réponse complète.
 
 ⚠️ **`websocket_url` est codée en dur sur localhost** (dérivé,
-`src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:466`) :
+`src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:613`) :
 
 ```cpp
 server_config["websocket_url"] = "ws://localhost:5454/api/v3/remote_ui/ws";
@@ -675,7 +675,7 @@ réel. Défaut connu, consigné dans `docs/refactoring/FINDINGS.md`, **non corri
 
 Token et secret font 32 octets aléatoires encodés en 64 caractères hexadécimaux
 (dérivé, `…RemoteUIProvisioningHandler.cpp:400`, `:410`, `:416-421` et
-`src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:396-402`). La configuration est persistée par
+`src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:400-406`). La configuration est persistée par
 `Config::Instance().SaveConfigIO()` (`…ProvisioningHandler.cpp:208`). Si elle ne l'est pas, le
 serveur répond 500 et ne donne aucun identifiant : un panneau qui les aurait reçus se croirait
 provisionné, et un redémarrage les ferait oublier au serveur. Ils restent en mémoire, sur le
@@ -715,7 +715,7 @@ décodage hexadécimal, et `constantTimeHexEquals()`.
 `RemoteUIManager::Instance().validateAuthenticationWithReason(...)`
 (dérivé, `src/bin/calaos_server/RemoteUI/HMACAuthenticator.cpp:84`). Le calcul du HMAC lui-même
 vit dans `RemoteUI::validateHMAC()`
-(dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:404-426`).
+(dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:408-430`).
 
 ---
 
@@ -751,7 +751,7 @@ diverge du code sur trois points, vérifiés au source :
 
 1. **`device_info` en XML** : la spec décrit des enfants
    `<calaos:param name=… value=…/>` (`remote-ui.md:558-564`) ; le code écrit et lit des
-   **attributs** (`IO/RemoteUI/RemoteUI.cpp:160-161`, `:264-265`).
+   **attributs** (`IO/RemoteUI/RemoteUI.cpp:164-165`, `:268-269`).
 2. **Emplacement des appareils** : la spec les place dans une section `<calaos:remote_uis>` sous
    `<calaos:home>` (`remote-ui.md:548-550`) ; le chargeur lit `<calaos:remote_ui>` comme enfant d'une
    **pièce** (`Room.cpp:175`).
@@ -762,7 +762,7 @@ Une quatrième incohérence est **interne au code** : la chaîne de type d'IO ch
 même partout — `RemoteUIManager` accepte `"RemoteUI"` ou `"remote_ui_output"`
 (`RemoteUIManager.cpp:90-91`, `:117-118`) tandis que le handler de provisioning accepte
 `"RemoteUI"` ou `"remote_ui"` (`RemoteUIProvisioningHandler.cpp:151`). `REGISTER_IO(RemoteUI)`
-(`IO/RemoteUI/RemoteUI.cpp:87`) fixe la valeur réelle à **`"RemoteUI"`**, donc les branches
+(`IO/RemoteUI/RemoteUI.cpp:88`) fixe la valeur réelle à **`"RemoteUI"`**, donc les branches
 alternatives sont mortes.
 
 Ces quatre écarts sont consignés dans `docs/refactoring/FINDINGS.md` ; ils sont **hors périmètre**

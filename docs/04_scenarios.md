@@ -22,7 +22,7 @@ Ce qui en découle, et qui commande tout le reste de ce document :
   est **réécrite** au chargement suivant depuis la définition ;
 - **une règle qui ne vient pas du générateur n'est jamais touchée.** Le commentaire posé à l'endroit
   exact où l'on serait tenté de remettre un balayage le dit mot pour mot
-  (dérivé, `ListeRoom.cpp:377-383`) ;
+  (dérivé, `ListeRoom.cpp:381-387`) ;
 - **aucun accesseur de lecture ne mute.** Lire un scénario deux fois rend deux fois la même chose
   (épinglé par `tests/core/AutoScenarioRules_test.cpp:700`,
   `ReadingAScenarioTwiceAnswersTheSameAndChangesNothing`).
@@ -403,16 +403,16 @@ nomme quand même ce qui lui manque (dérivé, `AutoScenario.cpp:229-268`).
 
 `ListeRoom::refreshBrokenScenarios()` parcourt le cache de scénarios ; pour chacun qui est cassé
 **et pas déjà marqué**, elle pose `disabled_missing_io`, arrête proprement un scénario cassé en
-cours d'exécution, et émet un `EventScenarioChanged` (dérivé, `ListeRoom.cpp:634-685`).
+cours d'exécution, et émet un `EventScenarioChanged` (dérivé, `ListeRoom.cpp:638-689`).
 
 **Elle ne lève jamais le drapeau.** C'est le cœur de la décision : remettre l'IO ne suffit pas.
 
 Elle tourne à deux moments, et à deux moments seulement :
 - au démarrage, dans `checkAutoScenario()`, **après** que `rebuildRules()` a régénéré les règles et
   **avant** les deux `Save…()` qui persistent le drapeau — c'est la raison même de sa position,
-  aucun `Save` supplémentaire n'a été ajouté (dérivé, `ListeRoom.cpp:385-390`) ;
+  aucun `Save` supplémentaire n'a été ajouté (dérivé, `ListeRoom.cpp:389-394`) ;
 - après une suppression d'IO **réussie** et **seulement** en politique `Disable`
-  (dérivé, `ListeRoom.cpp:628-629`).
+  (dérivé, `ListeRoom.cpp:632-633`).
 
 `stopBrokenRun()` remet `ioIsActive=false`, `ioStep=-1` et arrête le timer — `ioIsActive` **en
 premier**, pour que l'écriture de `ioStep` juste après ne puisse rien relancer. Sans lui, un
@@ -426,7 +426,7 @@ et `button_start` (qui exige `ioIsActive == false`) ne peut plus le relancer
 Le drapeau est lu **dans le constructeur d'`AutoScenario`**, à côté de `cycle` et `disabled`
 (dérivé, `AutoScenario.cpp:54-56`, `:67`). C'est le seul point garanti **avant** tout
 `SaveConfigIO()` : `ListeRoom::checkAutoScenario()` se termine par un `SaveConfigIO()`
-(`ListeRoom.cpp:388-388`), donc un drapeau relu trop tard — ou pas relu du tout — serait **effacé du
+(`ListeRoom.cpp:398`), donc un drapeau relu trop tard — ou pas relu du tout — serait **effacé du
 disque au premier démarrage**, silencieusement et sans aucune action de l'utilisateur.
 
 `setDisabledMissingIo(false)` **supprime le paramètre** au lieu d'écrire `"false"`, pour qu'un
@@ -441,7 +441,7 @@ le premier `modify` de n'importe quel client relancer un scénario cassé.
 
 ### La réactivation manuelle : `autoscenario reenable`
 
-Disponible sur les **deux transports** (dérivé, `JsonApiHandlerWS.cpp:767-768`,
+Disponible sur les **deux transports** (dérivé, `JsonApiHandlerWS.cpp:769-770`,
 `JsonApiHandlerHttp.cpp:1373-1374`).
 
 ```json
@@ -701,7 +701,7 @@ impossible à renommer, et jeter l'action effacerait la seule trace de ce qui ma
 
 ## Les sous-commandes `autoscenario`
 
-Huit, identiques sur les deux transports (dérivé, `JsonApiHandlerWS.cpp:748-771`,
+Huit, identiques sur les deux transports (dérivé, `JsonApiHandlerWS.cpp:750-773`,
 `JsonApiHandlerHttp.cpp:1354-1377`) :
 
 | `type` | Effet |
@@ -719,7 +719,7 @@ Huit, identiques sur les deux transports (dérivé, `JsonApiHandlerWS.cpp:748-77
 
 Le message rejoint les sept autres commandes gardées (`set_param`, `del_param`, `audio_db`,
 `set_timerange`, `eventlog`, `register_push`, `settings`) : une session de portée **service**
-reçoit `{"error": "scope denied"}` (dérivé, `JsonApiHandlerWS.cpp:428-439`).
+reçoit `{"error": "scope denied"}` (dérivé, `JsonApiHandlerWS.cpp:430-441`).
 
 ⚠️ **Le filtre porte sur le MESSAGE, pas sur la sous-commande** : `list` et `get` sont donc refusés
 eux aussi, alors qu'ils ne font que lire. C'est délibéré — inventer une exception par sous-commande
@@ -735,7 +735,7 @@ identifiants administrateur.
 
 Un `type` inconnu, vide, absent, ou d'un type autre qu'une chaîne, répond
 `{"error": "unknown autoscenario type"}` sur les deux transports
-(dérivé, `JsonApiHandlerWS.cpp:710-711`, `JsonApiHandlerHttp.cpp:1375-1376`).
+(dérivé, `JsonApiHandlerWS.cpp:751`, `JsonApiHandlerHttp.cpp:1398`).
 
 Côté HTTP, c'est **la réponse elle-même qui libère la socket** — `sendJson()` pose
 `Connection: Close`. Auparavant ce transport ne répondait rien **et** ne fermait rien : le client
@@ -813,7 +813,7 @@ lendemain matin.**
 L'implémentation évalue **deux jours** à chaque passe : les plages d'aujourd'hui (`previousDay =
 false`, une plage inversée couvre alors `[début, fin de journée]`) **et** celles d'hier
 (`previousDay = true`, elle couvre `[début de journée, fin]`)
-(dérivé, `IO/InPlageHoraire.cpp:208-216`, `:172-183`).
+(dérivé, `IO/InPlageHoraire.cpp:208-216` (les deux sont évaluées sans court-circuit), `:172-183`).
 
 Deux conséquences à connaître :
 
@@ -828,7 +828,7 @@ Deux conséquences à connaître :
   `TimeRange.h:96-100`).
 
 Enfin, si le **mois** courant n'est pas coché, l'IO est toujours `false`, quelles que soient les
-plages (dérivé, `IO/InPlageHoraire.cpp:201-202`).
+plages (dérivé, `IO/InPlageHoraire.cpp:200-202`).
 
 ### TimeRange
 
@@ -845,20 +845,20 @@ Une plage est une paire de bornes. Chaque borne a un **type** et, pour les types
 | `3` | `HTYPE_NOON` — midi solaire |
 
 (dérivé, `TimeRange.h:69`) Un type hors `[0,3]` est ramené à `HTYPE_NORMAL` au chargement
-(dérivé, `IO/InPlageHoraire.cpp:243-245`).
+(dérivé, `IO/InPlageHoraire.cpp:329-331`).
 
 `start_offset` / `end_offset` valent **`1` ou `-1`** — le signe du décalage, l'amplitude étant
 portée par `hour`/`min`/`sec` (dérivé, `TimeRange.h:73-74`,
-`IO/InPlageHoraire.cpp:253-255`).
+`IO/InPlageHoraire.cpp:339-341`).
 
 ⚠️ Un attribut `start_offset` / `end_offset` **vide** ne remet pas l'offset à zéro : il **garde** la
 valeur en place. La borne à `1` de la classe et le clamp qui suit ne savent pas réparer un `0`, et
-un attribut vide annulait donc l'offset solaire (T3.25, dérivé, `IO/InPlageHoraire.cpp:249-255`).
+un attribut vide annulait donc l'offset solaire (T3.25, dérivé, `IO/InPlageHoraire.cpp:335-341`).
 
 ### Format XML
 
 Les jours sont des éléments **en français**, et les mois un attribut de l'input
-(dérivé, `IO/InPlageHoraire.cpp:368-415` en lecture, `:417-469` et `:471-502` en écriture) :
+(dérivé, `IO/InPlageHoraire.cpp:454-501` en lecture, `:503-555` et `:557-588` en écriture) :
 
 ```xml
 <calaos:input id="id-plage" type="InPlageHoraire" months="110000000001">
@@ -871,17 +871,17 @@ Les jours sont des éléments **en français**, et les mois un attribut de l'inp
 
 Éléments de jour reconnus : `calaos:lundi`, `calaos:mardi`, `calaos:mercredi`, `calaos:jeudi`,
 `calaos:vendredi`, `calaos:samedi`, `calaos:dimanche` ; tout autre nom est ignoré
-(dérivé, `IO/InPlageHoraire.cpp:395-412`). Un jour sans plage **n'écrit pas son élément**
-(dérivé, `IO/InPlageHoraire.cpp:419`).
+(dérivé, `IO/InPlageHoraire.cpp:481-498`). Un jour sans plage **n'écrit pas son élément**
+(dérivé, `IO/InPlageHoraire.cpp:505`).
 
 `months` est une chaîne de **12 caractères**, **janvier à gauche** : elle est la représentation du
 `bitset<12>` **inversée** à l'écriture comme à la lecture
-(dérivé, `IO/InPlageHoraire.cpp:375-393`, `:482-491`). Une chaîne illisible active **tous** les
-mois (dérivé, `IO/InPlageHoraire.cpp:386-392`).
+(dérivé, `IO/InPlageHoraire.cpp:461-479`, `:568-577`). Une chaîne illisible active **tous** les
+mois (dérivé, `IO/InPlageHoraire.cpp:472-478`).
 
 ⚠️ Les bornes solaires ne sont écrites **que** si l'offset est non nul : un type `1`/`2`/`3` avec
-`0:0:0` ne réécrit ni les heures ni l'offset (dérivé, `IO/InPlageHoraire.cpp:436-447`,
-`:456-467`).
+`0:0:0` ne réécrit ni les heures ni l'offset (dérivé, `IO/InPlageHoraire.cpp:522-533`,
+`:542-553`).
 
 ### Format JSON (`get_timerange` / `set_timerange`)
 
@@ -1016,7 +1016,7 @@ void ListeRoom::refreshBrokenScenarios(); // T3.18 : pose le drapeau, ne le lèv
 
 `checkAutoScenario()` ne tourne **qu'une fois, au démarrage** (armé par
 `Timer::singleShot(0.1, …)`, `main.cpp:198`) et fait, dans cet ordre
-(dérivé, `ListeRoom.cpp:362-390`) :
+(dérivé, `ListeRoom.cpp:366-394`) :
 
 1. `reportAutoScenariosLostByUpload()` — **avant** que le générateur ne touche à quoi que ce soit,
    pour mesurer sur la configuration telle qu'elle a été chargée ;
@@ -1029,7 +1029,7 @@ void ListeRoom::refreshBrokenScenarios(); // T3.18 : pose le drapeau, ne le lèv
 > adoptée — et le `SaveConfigRule()` deux lignes plus bas persistait la destruction, au premier
 > démarrage, sans aucune action utilisateur. Il n'avait de sens que tant que les règles étaient
 > **adoptées** ; elles sont **régénérées**, donc une règle non revendiquée est la donnée de
-> quelqu'un, pas un déchet (dérivé, `ListeRoom.cpp:377-383`).
+> quelqu'un, pas un déchet (dérivé, `ListeRoom.cpp:381-387`).
 
 ### Défense en profondeur sur le chemin de téléversement
 
@@ -1044,7 +1044,7 @@ tous côté serveur :
 - **Niveau 2 — l'alerte.** Au même instant, le serveur **enregistre** les scénarios qu'il s'apprête
   à écraser (uid, nom, nombre d'étapes) ; le démarrage suivant **consomme** cet enregistrement,
   compare, et lève **une** alerte de configuration nommant ce qui a disparu
-  (dérivé, `JsonApiHandlerHttp.cpp:1013-1019`, `ListeRoom.cpp:411-494`).
+  (dérivé, `JsonApiHandlerHttp.cpp:1013-1019`, `ListeRoom.cpp:415-498`).
   `config_restore` (docs/08) enregistre de la même façon avant de remplacer les fichiers.
 
 ⛔ **Rien n'est jamais refusé** : supprimer un scénario depuis l'installeur est légitime, et un
@@ -1053,13 +1053,13 @@ enfermerait l'utilisateur dans sa configuration précédente. **Le serveur signa
 
 ⛔ **L'enregistrement n'est PAS un troisième fichier de configuration.** C'est une miette que le
 serveur écrit pour lui-même sous `backups/`, **supprimée à la lecture**, et dont l'absence signifie
-simplement « aucun téléversement à expliquer » (dérivé, `ListeRoom.cpp:40-49`, `:455-459`).
+simplement « aucun téléversement à expliquer » (dérivé, `ListeRoom.cpp:40-49`, `:459-463`).
 Il **fallait** qu'elle traverse le redémarrage : un `config put` réussi arrête la boucle
 d'événements dès la réponse sortie, alors que le canal d'alerte est différé de 30 s — une alerte
 mise en file pendant le put est jetée à tous les coups
 (dérivé, `JsonApiHandlerHttp.cpp:1013-1018`, `CalaosConfig.cpp:42`, `:345`).
 
-Texte exact de l'alerte (dérivé, `ListeRoom.cpp:480-493`) :
+Texte exact de l'alerte (dérivé, `ListeRoom.cpp:484-497`) :
 
 ```
 The configuration that was uploaded no longer carries scenario data this server had:
@@ -1072,7 +1072,7 @@ The one that was in place before it was backed up first, under <config>/backups.
 ```
 
 Le **nom** d'abord, l'uid en repli : le nom est ce que l'utilisateur reconnaît, l'uid est ce que le
-modèle range (dérivé, `ListeRoom.cpp:513-519`).
+modèle range (dérivé, `ListeRoom.cpp:517-523`).
 
 ---
 
@@ -1119,8 +1119,8 @@ dans ses params, par les deux index non-possédants de `ListeRule` — `getRuleA
    vides et son propre payload est alors **refusé** au renvoi.
 3. **Les arguments ne sont pas au même endroit selon le transport** : sous `data` en WebSocket,
    **à la racine** en HTTP — et l'argument ainsi déplacé est le `type` lui-même, c'est-à-dire le
-   sélecteur de sous-commande (dérivé, `JsonApiHandlerWS.cpp:617` vs
-   `JsonApiHandlerHttp.cpp:1082`). Une requête HTTP construite comme une requête WebSocket répond
+   sélecteur de sous-commande (dérivé, `JsonApiHandlerWS.cpp:731` vs
+   `JsonApiHandlerHttp.cpp:1378`). Une requête HTTP construite comme une requête WebSocket répond
    désormais `unknown autoscenario type` au lieu de ne rien répondre.
 4. **`list` et `get` sont refusés aux sessions de portée service**, alors qu'ils ne font que lire :
    le contrôle de portée porte sur le message entier (voir plus haut).
