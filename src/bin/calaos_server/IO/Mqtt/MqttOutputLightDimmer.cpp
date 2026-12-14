@@ -62,6 +62,9 @@ MqttOutputLightDimmer::MqttOutputLightDimmer(Params &p):
         enableColorTemp(minK, maxK, true);
     }
 
+    quietStateSync = true;
+    stateRequestDoc(ioDoc);
+    requestStateOnConnect();
     subscribeTopicSub([this]() { readValue(); });
 
     cInfoDom("output") << "MqttOutputLightDimmer::MqttOutputLightDimmer()";

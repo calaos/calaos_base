@@ -384,10 +384,10 @@ void ListeRule::drainPendingTriggers()
 {
     while (!pendingTriggers.empty())
     {
-        string id = pendingTriggers.front();
+        auto [id, rules] = pendingTriggers.front();
         pendingTriggers.pop_front();
-
-        executeTrigger(id);
+        if (rules) executeTrigger(id);
+        else IOChangeHub::Instance().notify(id);
     }
 }
 
@@ -401,7 +401,7 @@ void ListeRule::ExecuteRuleSignal(std::string id)
          * The old code re-armed an Idler for every deferred signal, which
          * spun the event loop at 100% cpu for as long as the lock was held.
          */
-        pendingTriggers.push_back(id);
+        pendingTriggers.emplace_back(id, true);
 
         cDebugDom("rule") << "Execution in progress, deferring input " << id;
         return;
@@ -534,4 +534,18 @@ list<Rule *> ListeRule::getRulesOfScenarioUid(const string &uid)
             l.push_back(r);
 
     return l;
+}
+
+void ListeRule::NotifyStateSignal(const std::string &id)
+{
+    if (execInProgress)
+    {
+        pendingTriggers.emplace_back(id, false);
+        return;
+    }
+
+    execInProgress = true;
+    IOChangeHub::Instance().notify(id);
+    drainPendingTriggers();
+    execInProgress = false;
 }

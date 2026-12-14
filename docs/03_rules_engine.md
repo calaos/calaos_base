@@ -67,7 +67,9 @@ Deux conteneurs auxiliaires, tous deux **non propriétaires** (dérivé, `ListeR
 Une action modifie un IO, qui re-signale dans `ExecuteRuleSignal()` **pendant** que la marche
 courante est encore sur la pile. Les déclencheurs reçus dans cette fenêtre sont **différés** dans
 `pendingTriggers` et rejoués par la marche la plus externe quand elle rend la main
-(dérivé, `ListeRule.cpp:394-414`, `:383-392`, `ListeRule.h:95`). Les conditions script asynchrones
+(dérivé, `ListeRule.cpp:394-414`, `:383-392`, `ListeRule.h:95`). `NotifyStateSignal(id)`, qui
+prévient le hub d'un état appris sans exécuter les règles, prend le même verrou : pendant une
+marche, son id est mis dans la même file, marqué « hub seul ». Les conditions script asynchrones
 ne tiennent **pas** ce verrou : leur protection est le jeton de durée de vie de la `Rule`
 (`Rule::aliveToken()`, dérivé, `ListeRule.cpp:338-350`, `Rule.h:114-122`, `:131-132`).
 

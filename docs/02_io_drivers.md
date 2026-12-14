@@ -423,14 +423,14 @@ Sous-processus `calaos_mqtt`
 | **`topic_pub`** | oui | Topic de **publication** |
 | `path` | oui | Emplacement de la valeur dans le payload |
 
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:602-612](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp).)
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:656-666](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp).)
 
 ⚠️ Les clés sont **`topic_sub`** et **`topic_pub`**. Il n'existe ni `topic` ni `topic_set`.
 
 ⚠️ **`path` n'est pas du JSONPath**, et sa syntaxe d'index de tableau n'est pas celle que
 l'on croit. Le chemin est **découpé sur `/` seul**, et un jeton n'est traité comme un index que
 s'il **commence par `[`** ; tout autre jeton est cherché comme **clé d'objet**
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:209-252](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:263-306](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
 
 | payload | `path` correct |
 |---|---|
@@ -441,9 +441,9 @@ s'il **commence par `[`** ; tout autre jeton est cherché comme **clé d'objet**
 ⚠️ **`weather[0]/description` ne fonctionne pas** : le jeton `weather[0]` ne commence pas par
 `[`, il est donc cherché tel quel comme clé d'objet, `parent.at("weather[0]")` échoue, la valeur
 rendue est **vide** et un avertissement `Error in path …, subpath not found` est journalisé
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:161,177-186](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)).
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:170,232-240](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)).
 C'est pourtant la forme donnée par la description du paramètre publiée à calaos_installer
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:415](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) — voir
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:469](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) — voir
 `docs/refactoring/FINDINGS.md`. L'index doit être **son propre segment**.
 
 ### Paramètres spécifiques
@@ -537,6 +537,44 @@ laisse l'IO sans mise à jour d'état.
 l'extinction est donc **déduite d'un retour de couleur noire**
 (dérivé, [IO/Mqtt/MqttOutputLightRGB.cpp:31-32](../src/bin/calaos_server/IO/Mqtt/MqttOutputLightRGB.cpp)).
 
+### État au démarrage : messages retenus et requête d'état
+
+À chaque connexion au broker (démarrage, ou reconnexion : le sous-processus est relancé), le
+broker rejoue ses messages retenus. Un message rejoué dit l'état courant, il ne signale aucun
+événement (dérivé, `IO/Mqtt/MqttIOBase.h`, `subscribeTopicSub`) :
+
+- `MqttInputSwitch`, `MqttInputString` : la valeur est mise à jour (connue des conditions) sans
+  `EventIOChanged` ni déclenchement de règle ; les devices (`IOChangeHub`, par exemple la relecture
+  du mode d'un climat) et le DataLogger l'apprennent. `retained_events="true"` rétablit l'ancien
+  comportement : le message rejoué est annoncé et déclenche les règles. Défaut `false` : un bouton
+  zigbee2mqtt dont l'`action` est retenue ne rejoue plus son dernier appui à chaque redémarrage.
+  Les deux ne signalent un état rejoué que s'il change la valeur ; le premier est toujours signalé,
+  même égal à la valeur par défaut, parce qu'il rend la valeur connue.
+- `MqttOutputLight`, `MqttOutputLightDimmer`, `MqttOutputLightRGB` : l'état rejoué est annoncé
+  aux clients (`EventIOChanged`) et aux devices, mais ne déclenche pas les règles.
+- Les autres types MQTT ne changent pas.
+
+Seules les règles sont sautées : l'IO signale par `EmitSignalIO()` avec `IOBase::quietRules`, qui
+appelle `ListeRule::NotifyStateSignal(id)` au lieu de `ExecuteRuleSignal(id)`. Ce n'est pas une
+lecture datée (`IOBase::replayed`). Les deux drapeaux ne valent que pour cette émission : un abonné
+`IOChangeHub` qui écrit sur la même IO pendant qu'il en est prévenu fait un vrai changement, qui
+déclenche les règles.
+
+Les mêmes lampes demandent leur état à l'appareil quand `topic_get` est donné : à chaque
+connexion, le sous-processus envoie au serveur `{"action": "connected"}` après son abonnement à
+`#`, et le serveur publie `data_get` (défaut `{"state": ""}`) sur `topic_get`, une lampe toutes
+les 100 ms, la première 100 ms après la connexion. Le premier message non retenu reçu sur
+`topic_sub` dans les 5 s qui suivent est la réponse : il met l'état à jour comme un message
+retenu, sans règle. Sans `topic_get` (MQTT générique), rien n'est demandé. Limites : une IO créée
+après la connexion n'est interrogée qu'à la reconnexion suivante, et un vrai changement reçu
+avant la réponse dans la fenêtre de 5 s est traité comme la réponse.
+
+```xml
+<calaos:output type="MqttOutputLight" name="Lampe" topic_pub="zigbee2mqtt/lampe/set"
+  topic_sub="zigbee2mqtt/lampe" path="state" on_value="ON" off_value="OFF"
+  data="{&quot;state&quot;: &quot;__##VALUE##__&quot;}" topic_get="zigbee2mqtt/lampe/get"/>
+```
+
 ### Payloads non-UTF8
 
 Un payload binaire était auparavant **supprimé en silence**. Il est désormais délivré, chaque
@@ -547,10 +585,10 @@ octet invalide remplacé par `?`, avec un avertissement
 ### Topics de statut (batterie, connexion, signal…)
 
 `MqttCtrl::subscribeStatusTopics(IOBase *io)` souscrit aux topics de statut déclarés et alimente
-`IOBase::status_info` (dérivé, [IO/Mqtt/MqttCtrl.h:68-71](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.h),
+`IOBase::status_info` (dérivé, [IO/Mqtt/MqttCtrl.h:77-80](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.h),
 [IOBase.h:65,200-205](../src/bin/calaos_server/IOBase.h)). Les clés vont **par paires
 `<sujet>_topic` / `<sujet>_path`**, avec parfois un `<sujet>_expr` de conversion
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:614-637](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:668-691](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
 
 | sujet | clés |
 |---|---|
@@ -570,7 +608,7 @@ Notifications associées : `notif_battery` (défaut `"true"`, sous 30 % de batte
 ### MqttCtrl
 
 ```cpp
-// (dérivé, IO/Mqtt/MqttCtrl.h:54-71, extrait)
+// (dérivé, IO/Mqtt/MqttCtrl.h:55-80, extrait)
 void subscribeTopic(const string topic, MsgReceivedSignal callback);
 void publishTopic(const string topic, const string payload);
 string getValueJson(const Params &params, string path, string payload);

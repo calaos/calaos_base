@@ -253,13 +253,15 @@ bool IOBase::renameId(const std::string &newId)
 void IOBase::EmitSignalIO()
 {
     cDebugDom("iobase") << get_param("id");
-    if (replayed)
+    //Both flags hold for this emission only: a write made by a hub subscriber is a new one.
+    const bool quiet = std::exchange(quietRules, false);
+    if (std::exchange(replayed, false))
         valueKnown = true;
     else
         markReading();
-    //Also notifies the IOChangeHub subscribers, from inside the rule march so
-    //that their writes are serialized with the rule actions.
-    ListeRule::Instance().ExecuteRuleSignal(get_param("id"));
+    //The IOChangeHub hears it from inside the rule march; a learnt state skips the rules.
+    if (quiet) ListeRule::Instance().NotifyStateSignal(get_param("id"));
+    else ListeRule::Instance().ExecuteRuleSignal(get_param("id"));
     DataLogger::Instance().log(this);
 }
 

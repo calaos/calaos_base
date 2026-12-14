@@ -92,14 +92,14 @@ docs/02_io_drivers.md	1	IO/Klf200/Klf200OutputShutterSmart.cpp:105-115	d252e797e
 docs/02_io_drivers.md	1	IO/Klf200/Klf200OutputShutterSmart.cpp:29	3f7b2d707ed5	REGISTER_IO(Klf200OutputShutterSmart)
 docs/02_io_drivers.md	1	IO/LAN/PingInputSwitch.cpp:28	8e68355110f5	REGISTER_IO(PingInputSwitch)
 docs/02_io_drivers.md	1	IO/LAN/WOLOutputBool.cpp:27	20b4e1e44344	REGISTER_IO(WOLOutputBool)
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:161	da39a3ee5e6b	
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:209-252	a1fc936d3769	cWarningDom("mqtt") << "Error parsing mqtt payload (" << pay
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:170	da39a3ee5e6b	
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:263-306	a1fc936d3769	cWarningDom("mqtt") << "Error parsing mqtt payload (" << pay
 docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:30-31	4c24e482cc21	* message - the channel ReolinkCtrl already uses for its cam
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:415	c2b7df6201fd	}
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:602-612	a78684886a0e	ioDoc->paramAdd("uptime_expr", _("If the uptime value is not
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:614-637	674bda8c425e	// Does a topic match a subscription? bool MqttCtrl::topicMa
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.h:54-71	e060596bce36	void publishTopic(const string topic, const string payload);
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.h:68-71	693f706b3507	* simply discards the flag. */ string getValueJson(const Par
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:469	c2b7df6201fd	}
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:656-666	a78684886a0e	ioDoc->paramAdd("uptime_expr", _("If the uptime value is not
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:668-691	674bda8c425e	// Does a topic match a subscription? bool MqttCtrl::topicMa
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.h:55-80	f23340e21e94	void publishTopic(const string topic, const string payload);
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.h:77-80	693f706b3507	* simply discards the flag. */ string getValueJson(const Par
 docs/02_io_drivers.md	1	IO/Mqtt/MqttExternProc_main.cpp:31	76d49c48f28b	#include "Params.h"
 docs/02_io_drivers.md	1	IO/Mqtt/MqttOutputLightRGB.cpp:31-32	64e4924b9cec	//Without path_state the payload has no on/off: OFF is infer
 docs/02_io_drivers.md	1	IO/Mqtt/MqttOutputLightRGB.cpp:31-33	ef84a1acbad3	//Without path_state the payload has no on/off: OFF is infer
@@ -254,8 +254,8 @@ docs/03_rules_engine.md	1	ListeRule.cpp:242-243	45a944148413	if (rule->isDisable
 docs/03_rules_engine.md	1	ListeRule.cpp:287-299	ee73dab55226	ConditionScript *script_cond = dynamic_cast<ConditionScript 
 docs/03_rules_engine.md	1	ListeRule.cpp:317-336	c1cceb4c50c3	void ListeRule::executeTrigger(const string &id) { cDebugDom
 docs/03_rules_engine.md	1	ListeRule.cpp:338-350	4a046367c67e	void ListeRule::dispatchAsyncRule(Rule *rule, const string &
-docs/03_rules_engine.md	1	ListeRule.cpp:383-392	a637a20dda1e	void ListeRule::drainPendingTriggers() { while (!pendingTrig
-docs/03_rules_engine.md	1	ListeRule.cpp:394-414	27acb8f49a12	void ListeRule::ExecuteRuleSignal(std::string id) { if (exec
+docs/03_rules_engine.md	1	ListeRule.cpp:383-392	28d6ebae8754	void ListeRule::drainPendingTriggers() { while (!pendingTrig
+docs/03_rules_engine.md	1	ListeRule.cpp:394-414	8bc66934aecc	void ListeRule::ExecuteRuleSignal(std::string id) { if (exec
 docs/03_rules_engine.md	1	ListeRule.cpp:443-467	ab75e2315c23	if (policy == RuleDetachPolicy::Destroy) { //Remove() erases
 docs/03_rules_engine.md	1	ListeRule.cpp:470-493	c1124bae738a	void ListeRule::ExecuteStartRules() { for (uint i = 0;i < ru
 docs/03_rules_engine.md	1	ListeRule.cpp:476-486	f88049d8194e	//E4.2e: a disabled rule does not run at startup either (Exe
@@ -271,7 +271,7 @@ docs/03_rules_engine.md	1	ListeRule.h:214-222	f9c1583bf502	//NON-OWNING pointers
 docs/03_rules_engine.md	1	ListeRule.h:230	46aac2ebca09	vector<Rule *> getDisabledRules() const;
 docs/03_rules_engine.md	1	ListeRule.h:50-70	c5a2b48df27a	* no `delete` left here. * * `rules` is and stays a plain ve
 docs/03_rules_engine.md	1	ListeRule.h:57-76	3791d4be3d78	* `rules_scenarios` is a NON-OWNING index over the very same
-docs/03_rules_engine.md	1	ListeRule.h:95	f2bb19464535	std::deque<std::string> pendingTriggers;
+docs/03_rules_engine.md	1	ListeRule.h:95	83bac1d42723	std::deque<std::pair<std::string, bool>> pendingTriggers;
 docs/03_rules_engine.md	1	Rule.cpp:120-138	7f8c865bde42	bool Rule::Execute() { //E4.2e: a rule missing one of its IO
 docs/03_rules_engine.md	1	Rule.cpp:124-130	3a6a2d779b3f	if (isDisabled()) { cWarningDom("rule") << "Rule(" << get_pa
 docs/03_rules_engine.md	1	Rule.cpp:140-166	59ff72a44b45	bool Rule::CheckConditions() { /* E4.2e: fail closed. This i
@@ -317,11 +317,11 @@ docs/03_rules_engine.md	2	ConditionOutput.cpp:299-313	7e62bb7da4f3	bool Conditio
 docs/03_rules_engine.md	2	ConditionStd.cpp:519-542	05afbe890450	bool ConditionStd::SaveToXml(pugi::xml_node node) { pugi::xm
 docs/03_rules_engine.md	2	ListeRule.cpp:317-336	c1cceb4c50c3	void ListeRule::executeTrigger(const string &id) { cDebugDom
 docs/03_rules_engine.md	2	ListeRule.cpp:338-350	4a046367c67e	void ListeRule::dispatchAsyncRule(Rule *rule, const string &
-docs/03_rules_engine.md	2	ListeRule.cpp:383-392	a637a20dda1e	void ListeRule::drainPendingTriggers() { while (!pendingTrig
-docs/03_rules_engine.md	2	ListeRule.cpp:394-414	27acb8f49a12	void ListeRule::ExecuteRuleSignal(std::string id) { if (exec
+docs/03_rules_engine.md	2	ListeRule.cpp:383-392	28d6ebae8754	void ListeRule::drainPendingTriggers() { while (!pendingTrig
+docs/03_rules_engine.md	2	ListeRule.cpp:394-414	8bc66934aecc	void ListeRule::ExecuteRuleSignal(std::string id) { if (exec
 docs/03_rules_engine.md	2	Rule.cpp:357-375	7bf699f0ed72	bool Rule::SaveToXml(pugi::xml_node node) { pugi::xml_node r
 docs/03_rules_engine.md	2	Rule.h:106-109	d2008ad912e9	* NOT persisted: `disabled` is derived from the config at ev
-docs/03_rules_engine.md	3	ListeRule.cpp:394-414	27acb8f49a12	void ListeRule::ExecuteRuleSignal(std::string id) { if (exec
+docs/03_rules_engine.md	3	ListeRule.cpp:394-414	8bc66934aecc	void ListeRule::ExecuteRuleSignal(std::string id) { if (exec
 docs/04_scenarios.md	1	ActionStd.cpp:363-375	a96b5d0339ac	//The id IS the reference: saving resolves nothing, so an ac
 docs/04_scenarios.md	1	AutoScenario.cpp:116-128	d548f63829ad	bool AutoScenario::hasLegacyRules() const { /* On the very f
 docs/04_scenarios.md	1	AutoScenario.cpp:118-122	d2e07db6dcf5	/* On the very first startup of a configuration written befo
@@ -1071,8 +1071,8 @@ docs/10_events_notifications.md	1	EventManager.cpp:36-59	94dc94a886da	void Event
 docs/10_events_notifications.md	1	EventManager.cpp:38-42	fc135aca5a4b	if (ev.getType() == CalaosEvent::EventUnkown) { cWarning() <
 docs/10_events_notifications.md	1	EventManager.cpp:61-98	c5aff3f20753	} eventsQueue.push(ev); //Write events to the history logger
 docs/10_events_notifications.md	1	EventManager.h:37-71	13733b1e46ed	enum { EventUnkown = 0, EventIOAdded, EventIODeleted, EventI
-docs/10_events_notifications.md	1	IOBase.cpp:249-333	82f9d4a04980	return true; } void IOBase::EmitSignalIO() { cDebugDom("ioba
-docs/10_events_notifications.md	1	IOBase.cpp:361-375	bbf5a5beea77	//Add() is the correct way, and makes the 24h throttle work.
+docs/10_events_notifications.md	1	IOBase.cpp:249-335	c78e05d14e88	return true; } void IOBase::EmitSignalIO() { cDebugDom("ioba
+docs/10_events_notifications.md	1	IOBase.cpp:363-377	bbf5a5beea77	//Add() is the correct way, and makes the 24h throttle work.
 docs/10_events_notifications.md	1	JsonApi.cpp:1885	e5c3be79eca7	*/
 docs/10_events_notifications.md	1	JsonApi.cpp:2038	3599d6c2ea24	* nobody looked); Params::toJson() keeps the bytes and the e
 docs/10_events_notifications.md	1	JsonApi.cpp:2082	9fd2ac6b3ea7	string itfrom = jsonStringGet(jdata, "from");
@@ -1085,7 +1085,7 @@ docs/10_events_notifications.md	1	JsonApiHandlerWS.cpp:45	9c75e0dc5c7a	/* E4.1q.
 docs/10_events_notifications.md	1	JsonApiHandlerWS.cpp:61-69	f4381c893f30	const Json::const_iterator it = j.find(key); if (it == j.cen
 docs/10_events_notifications.md	1	JsonApiHandlerWS.cpp:61-81	744f1ed94a81	const Json::const_iterator it = j.find(key); if (it == j.cen
 docs/10_events_notifications.md	1	ListeRoom.cpp:839	af3343937d28	EventManager::create(CalaosEvent::EventIOAdded,
-docs/10_events_notifications.md	1	MqttCtrl.cpp:823	aa91fe4081d5	io->setStatusInfo(IOBase::StatusType::BatteryLevel, rawValue
+docs/10_events_notifications.md	1	MqttCtrl.cpp:877	aa91fe4081d5	io->setStatusInfo(IOBase::StatusType::BatteryLevel, rawValue
 docs/10_events_notifications.md	1	NotifManager.cpp:97-203	09ea9c6e8a5c	void NotifManager::sendMailNotification(const string &subjec
 docs/10_events_notifications.md	1	PollListenner.cpp:108-114	6313671f8e6a	return true; } bool PollListenner::GetEvents(string uuid, li
 docs/10_events_notifications.md	1	PollListenner.cpp:116-122	b5fd98c41a98	cDebugDom("poll_listener") << "uuid:" << uuid << " not found
@@ -1185,8 +1185,8 @@ docs/12_extern_proc.md	1	ExternProc.h:57	058fad3b58d0	//IPC message and aligned 
 docs/12_extern_proc.md	1	ExternProc.h:71-75	07ad56a94718	void clear(); bool processFrameData(string &data); string ge
 docs/12_extern_proc.md	1	McpServerManager.cpp:187-194	381863d859ad	void McpServerManager::start() { if (started) return; ensure
 docs/12_extern_proc.md	1	McpServerManager.cpp:262-269	f18dadcc1f7a	pipeStderr->once<uvw::EndEvent>(cleanup_pipe); pipeStdout->o
-docs/12_extern_proc.md	1	MqttCtrl.cpp:105-155	3317b9d4a2cb	} MqttCtrl::Subscription::Subscription(MqttCtrl *c, uint64_t
-docs/12_extern_proc.md	1	MqttCtrl.cpp:171-181	efd604cfbade	} void MqttCtrl::publishTopic(const string topic, const stri
+docs/12_extern_proc.md	1	MqttCtrl.cpp:111-164	1e1fb4605c77	} MqttCtrl::Subscription::Subscription(MqttCtrl *c, uint64_t
+docs/12_extern_proc.md	1	MqttCtrl.cpp:182-185	d83c5e596002	void MqttCtrl::publishTopic(const string topic, const string
 docs/12_extern_proc.md	1	MqttCtrl.cpp:32-44	b75c223e4597	* relaunched sidecar starts out knowing nothing. */ const Pa
 docs/12_extern_proc.md	1	MqttCtrl.cpp:34-39	120a76cfae2d	process->processConnected.connect([=]() { process->sendMessa
 docs/12_extern_proc.md	1	MqttCtrl.cpp:36-41	a2f9f0436624	{ process->sendMessage(MqttWire::encodeConfig(cfg)); }); pro
@@ -1195,15 +1195,15 @@ docs/12_extern_proc.md	1	MqttCtrl.cpp:39-44	400e542592aa	process->processExited.
 docs/12_extern_proc.md	1	MqttCtrl.cpp:39-45	a775abb97aec	process->processExited.connect([=]() { //restart process whe
 docs/12_extern_proc.md	1	MqttCtrl.cpp:46-51	2b7ea22c0f0b	process->messageReceived.connect([=](const string &msg) { Pa
 docs/12_extern_proc.md	1	MqttCtrl.cpp:51-56	2f4a626d2cc0	if (!MqttWire::decodeMessage(msg, p)) { //A frame this end c
-docs/12_extern_proc.md	1	MqttCtrl.cpp:53-94	5d4b3452498a	//A frame this end could not read was written by the same se
-docs/12_extern_proc.md	1	MqttCtrl.cpp:85-91	ad9f1b045240	callback(p["topic"], p["payload"]); } replaying = false; });
-docs/12_extern_proc.md	1	MqttExternProc_main.cpp:136	1dde066077c5	return mosqpp::strerror(rc);
-docs/12_extern_proc.md	1	MqttExternProc_main.cpp:213-231	899d7430367d	return true; brokerLost(rc, sysErrno); return false; } void 
-docs/12_extern_proc.md	1	MqttExternProc_main.cpp:251-255	8ebb3450e86e	{ cWarningDom("mqtt") << "Error parsing json message from ca
-docs/12_extern_proc.md	1	MqttExternProc_main.cpp:302	da39a3ee5e6b	
-docs/12_extern_proc.md	1	MqttExternProc_main.cpp:312-322	f77f815c38d7	"passes it as an argument is older than this sidecar."; retu
-docs/12_extern_proc.md	1	MqttExternProc_main.cpp:328-333	71b56707b3e9	if (ret < 0) { if (errno == EINTR) continue; cError() << "Er
-docs/12_extern_proc.md	1	MqttExternProc_main.cpp:331	8b21f64b349e	if (errno == EINTR)
+docs/12_extern_proc.md	1	MqttCtrl.cpp:53-100	481f417b755c	//A frame this end could not read was written by the same se
+docs/12_extern_proc.md	1	MqttCtrl.cpp:91-97	ad9f1b045240	callback(p["topic"], p["payload"]); } replaying = false; });
+docs/12_extern_proc.md	1	MqttExternProc_main.cpp:142	1dde066077c5	return mosqpp::strerror(rc);
+docs/12_extern_proc.md	1	MqttExternProc_main.cpp:219-237	899d7430367d	return true; brokerLost(rc, sysErrno); return false; } void 
+docs/12_extern_proc.md	1	MqttExternProc_main.cpp:257-261	8ebb3450e86e	{ cWarningDom("mqtt") << "Error parsing json message from ca
+docs/12_extern_proc.md	1	MqttExternProc_main.cpp:308	da39a3ee5e6b	
+docs/12_extern_proc.md	1	MqttExternProc_main.cpp:318-328	f77f815c38d7	"passes it as an argument is older than this sidecar."; retu
+docs/12_extern_proc.md	1	MqttExternProc_main.cpp:334-339	71b56707b3e9	if (ret < 0) { if (errno == EINTR) continue; cError() << "Er
+docs/12_extern_proc.md	1	MqttExternProc_main.cpp:337	8b21f64b349e	if (errno == EINTR)
 docs/12_extern_proc.md	1	WagoMap.cpp:110-114	eb2ca3bc3e70	process->processConnected.connect([=]() { //Not a proof that
 docs/12_extern_proc.md	1	WagoMap.cpp:157-158	4f79124f7d75	{ if (respawn_timer)
 docs/12_extern_proc.md	1	WagoMap.cpp:165-168	6b838ed7074e	//transport read as voluntary - it holds nothing there, and 

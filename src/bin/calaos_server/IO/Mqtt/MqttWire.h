@@ -232,6 +232,17 @@ inline void resolveBroker(const Params &params,
  */
 inline const char *configAction() { return "config"; }
 
+//Sidecar to server: the broker accepted the connection and "#" is subscribed.
+//Sent on every (re)connection, so the server can ask the devices for their state.
+inline const char *brokerConnectedAction() { return "connected"; }
+
+inline std::string encodeBrokerConnected()
+{
+    Json root;
+    root["action"] = brokerConnectedAction();
+    return dumpJson(root);
+}
+
 /*
  * How long calaos_mqtt waits for that first message before giving up. HERE and
  * not in the sidecar, so that the bound a test holds it to is the bound it

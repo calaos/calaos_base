@@ -37,6 +37,9 @@ MqttOutputLight::MqttOutputLight(Params &p):
                               "with the state (on_value, off_value) to be sent."),
                     IODoc::TYPE_STRING, true);
 
+    quietStateSync = true;
+    stateRequestDoc(ioDoc);
+    requestStateOnConnect();
     subscribeTopicSub([this]() { readValue(); });
 
     cInfoDom("output") << "MqttOutputLight::MqttOutputLight()";

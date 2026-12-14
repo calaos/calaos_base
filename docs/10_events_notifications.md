@@ -192,7 +192,7 @@ un avertissement ([EventManager.cpp:38-42](../src/bin/calaos_server/EventManager
 | 20 | `EventAudioVolumeChanged` | `audio_volume_changed` | `player_id`, `volume` | ✅ [Squeezebox.cpp:348](../src/bin/calaos_server/Audio/Squeezebox.cpp), [RoonPlayer.cpp:310](../src/bin/calaos_server/Audio/RoonPlayer.cpp) |
 | 21 | `EventTouchScreenCamera` | `touchscreen_camera_request` | `id` (la caméra) | ✅ [ActionTouchscreen.cpp:49](../src/bin/calaos_server/Rules/ActionTouchscreen.cpp) |
 | 22 | `EventPushNotification` | `push_notif` | — | ❌ **MORT** comme événement (mais utilisé en base, voir ci-dessous) |
-| 23 | `EventIOStatusChanged` | `io_status_changed` | `id` + les champs de `getStatusInfo()` | ✅ [MqttCtrl.cpp:823…793](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp) (10 sites) |
+| 23 | `EventIOStatusChanged` | `io_status_changed` | `id` + les champs de `getStatusInfo()` | ✅ [MqttCtrl.cpp:877…793](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp) (10 sites) |
 
 **23 types déclarés, 18 réellement émis, 5 inatteignables.**
 
@@ -265,7 +265,7 @@ bien deux clés distinctes, pas une faute de frappe de ce document.
 ### `io_status_changed` : les clés dépendent de ce que l'IO sait
 
 Les paramètres sont ceux de `IOBase::getStatusInfo()`
-([IOBase.cpp:361-375](../src/bin/calaos_server/IOBase.cpp)), qui n'ajoute une
+([IOBase.cpp:363-377](../src/bin/calaos_server/IOBase.cpp)), qui n'ajoute une
 clé que si l'information est disponible : `battery_level`, `connected`
 (`"true"`/`"false"`), `wireless_signal`, `uptime`, `ip_address`, `wifi_ssid` —
 plus `id`, ajouté par la surcharge à trois arguments de
@@ -370,6 +370,9 @@ IOChangeHub::Subscription sub =
 - **Ré-entrance.** Un IO écrit depuis un callback re-signale pendant la marche
   des règles : son déclencheur est mis dans `pendingTriggers`, comme celui d'une
   action de règle, puis traité en FIFO. Jamais de récursion.
+- **État appris.** `ListeRule::NotifyStateSignal(id)` appelle les abonnés sans
+  exécuter les règles (MQTT retenu, réponse à `topic_get`) ; pendant une marche,
+  il suit la même file `pendingTriggers`.
 - **État courant.** Le callback lit l'état **actuel** de l'IO, pas la valeur de
   l'écriture qui l'a déclenché : deux écritures mises en file donnent deux appels
   qui voient tous deux la dernière valeur.
@@ -645,7 +648,7 @@ correspondant ; l'image se récupère ensuite en HTTP par
 Enfin, deux émetteurs n'utilisent **aucune** règle :
 
 - `IOBase` envoie des notifications de batterie faible et de perte de connexion
-  ([IOBase.cpp:249-333](../src/bin/calaos_server/IOBase.cpp)) ;
+  ([IOBase.cpp:249-335](../src/bin/calaos_server/IOBase.cpp)) ;
 - `Config` envoie **une** alerte mail + push groupée `CONFIG_ALERT_DELAY_SEC`
   après le démarrage ([CalaosConfig.cpp:231, 232-256](../src/bin/calaos_server/CalaosConfig.cpp)).
   Elle est différée à dessein : `LoadConfigIO()` / `LoadConfigRule()` tournent

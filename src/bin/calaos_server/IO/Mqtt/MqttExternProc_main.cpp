@@ -40,13 +40,17 @@ public:
     void on_connect(int rc);
 	void on_message(const struct mosquitto_message *message);
     void messageRcv(sigc::slot<void, const struct mosquitto_message *> callback);
-	void on_subcribe(int mid, int qos_count, const int *granted_qos);
+    //LCOV_EXCL_START sidecar not built in CI (see setup())
+    void brokerConnected(sigc::slot<void> callback) { connectedCb = callback; }
+    void on_subcribe(int mid, int qos_count, const int *granted_qos);
+    //LCOV_EXCL_STOP
     void on_error();
     void on_log(int level, const char *str);
     void publishTopic(const string topic, const string payload);
 
 private:
     std::vector<sigc::slot<void, const struct mosquitto_message *>> subscribeCb;
+    sigc::slot<void> connectedCb; //LCOV_EXCL_LINE sidecar not built in CI (see setup())
     bool connected = false;
 };
 
@@ -95,6 +99,12 @@ void MqttClient::on_connect(int rc)
         connected = true;
         cDebugDom("mqtt") << "Subscribing to topic #";
         subscribe(NULL, "#");
+        //Sent after the subscription so that the answers to the state
+        //requests it triggers on the server are received.
+        //LCOV_EXCL_START sidecar not built in CI (see setup())
+        if (connectedCb)
+            connectedCb();
+        //LCOV_EXCL_STOP
     }
 }
 
@@ -430,6 +440,10 @@ bool MqttProcess::setup(int &argc, char **&argv)
         sendMessage(MqttWire::encodeMessage(m->topic ? m->topic : "",
                                             MqttWire::payloadToString(m->payload, m->payloadlen),
                                             m->retain));
+    });
+    m_client->brokerConnected([this]()
+                              {
+        sendMessage(MqttWire::encodeBrokerConnected());
     });
     //LCOV_EXCL_STOP
 

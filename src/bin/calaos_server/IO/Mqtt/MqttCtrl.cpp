@@ -60,6 +60,12 @@ MqttCtrl::MqttCtrl(const Params &params)
             return;
         }
 
+        if (p["action"] == MqttWire::brokerConnectedAction())
+        {
+            brokerConnected();
+            return;
+        }
+
         cDebugDom("mqtt") << "Topic :  " << p["topic"] << " payload : " << p["payload"];
 
         // Set or replace the message
@@ -133,7 +139,10 @@ MqttCtrl::Subscription &MqttCtrl::Subscription::operator=(Subscription &&other) 
 void MqttCtrl::Subscription::reset()
 {
     if (active())
+    {
         ctrl->subscribers.erase(id);
+        ctrl->stateRequests.erase(id);
+    }
     ctrl = nullptr;
     ctrlAlive.reset();
     id = 0;
@@ -173,6 +182,51 @@ size_t MqttCtrl::subscriptionCount(const string &topic) const
 void MqttCtrl::publishTopic(const string topic, const string payload)
 {
     process->sendMessage(MqttWire::encodeMessage(topic, payload));
+}
+
+MqttCtrl::Subscription MqttCtrl::addStateRequest(const string &topic, const string &payload,
+                                                 std::function<void()> sent)
+{
+    if (topic.empty())
+        return Subscription();
+
+    const uint64_t id = nextSubscriptionId++;
+    stateRequests[id] = { topic, payload, sent };
+    return Subscription(this, id);
+}
+
+void MqttCtrl::brokerConnected()
+{
+    cInfoDom("mqtt") << "Connected to the broker, requesting the state of "
+                     << stateRequests.size() << " devices";
+    const uint64_t round = ++stateRequestRound;
+    //The first one also waits: the broker is replaying its retained messages
+    lifetime.singleShot(stateRequestSpacing, [this, round]()
+                        {
+        sendStateRequest(round, 0);
+    });
+}
+
+void MqttCtrl::sendStateRequest(uint64_t round, uint64_t after)
+{
+    if (round != stateRequestRound)
+        return;
+
+    //Requests dropped meanwhile are skipped, ids only grow
+    auto it = stateRequests.upper_bound(after);
+    if (it == stateRequests.end())
+        return;
+
+    const uint64_t id = it->first;
+    publishTopic(it->second.topic, it->second.payload);
+    std::function<void()> sent = it->second.sent;
+    if (sent)
+        sent();
+
+    lifetime.singleShot(stateRequestSpacing, [this, round, id]()
+                        {
+        sendStateRequest(round, id);
+    });
 }
 
 string MqttCtrl::getValueJson(const Params &params, string path, string payload)

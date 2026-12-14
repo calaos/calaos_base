@@ -66,6 +66,9 @@ MqttOutputLightRGB::MqttOutputLightRGB(Params &p):
     if (p.Exists("path_color_temp") && !p.Exists("path_state"))
         cWarningDom("mqtt") << p["id"] << ": no path_state, a white colour temperature cannot tell on from off";
 
+    quietStateSync = true;
+    stateRequestDoc(ioDoc);
+    requestStateOnConnect();
     subscribeTopicSub([this]() { readValue(); });
 
     cInfoDom("output") << "MqttOutputLightRGB::MqttOutputLightRGB()";
@@ -116,11 +119,10 @@ void MqttOutputLightRGB::reportWithColorTemp(const ColorValue &c, bool s, bool c
     const bool emits = s != state || shown != color || !hasReported || s != reportedState || shown != reportedColor;
     report(shown, s);
 
+    //stateUpdated() already emitted the signal: a second one would run the
+    //rules of a learnt state
     if (ctChanged && !emits)
-    {
-        EmitSignalIO();
         emitChange();
-    }
 }
 
 void MqttOutputLightRGB::readValue()

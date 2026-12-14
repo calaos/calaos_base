@@ -159,7 +159,10 @@ void EmitSignalIO();  // → ListeRule::ExecuteRuleSignal(id)
 ```
 
 Les deux effets comptent : le second est ce qui alimente InfluxDB pour les IOs marqués
-`logged`.
+`logged`. Un état que le driver a seulement appris (MQTT retenu ou réponse à `topic_get`,
+docs/02 « État au démarrage ») est signalé avec `IOBase::quietRules` : `EmitSignalIO()` appelle
+alors `ListeRule::NotifyStateSignal(id)`, qui prévient les abonnés `IOChangeHub` sans exécuter
+les règles ; le DataLogger l'enregistre quand même.
 
 **Dernière lecture.** `lastReading()` donne l'instant (`steady_clock`) de la dernière valeur
 reçue depuis le démarrage, vide avant ; une valeur restaurée du cache d'état n'en est pas une.

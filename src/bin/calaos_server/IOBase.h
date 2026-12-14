@@ -259,6 +259,9 @@ protected:
     void setValueKnown() { valueKnown = true; }
     //Set while signalling a value the driver replays: known, not a reading.
     bool replayed = false;
+    //Set while signalling a state the driver only learnt: the IOChangeHub and the
+    //data logger get it, the rules do not.
+    bool quietRules = false;
     void markReading()
     {
         valueKnown = true;
