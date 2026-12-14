@@ -1,12 +1,9 @@
 version: 2
 
-# Every merge into master is a release, not a check: docker-publish-dev.yml
-# triggers on push to master with no dependency on the test workflow, bumps the
-# version, creates a git tag, pushes ghcr.io/calaos/calaos_base:dev and
-# dispatches a Debian package build to calaos/pkgdebs. One pull request per
-# package is therefore one release cycle per package, which is why every
-# ecosystem below travels as a single grouped pull request -- security updates
-# included, since open-pull-requests-limit does not apply to those.
+# Each ecosystem below travels as a single grouped pull request, security
+# updates included (open-pull-requests-limit does not apply to those), to keep
+# the number of merges per package low. Publishing is manual (publish.yml,
+# workflow_dispatch), so a merge here releases nothing by itself.
 updates:
   # data/debug is the developer-only debug web page.
   # Its runtime assets are pre-built and committed under data/debug/dist/, so the
@@ -56,7 +53,8 @@ updates:
         patterns: ["*"]
 
   # Actions are pinned by full SHA with a "# vX.Y.Z" comment, which Dependabot
-  # keeps in step. Grouped like the others: a merge is a release.
+  # keeps in step. Major bumps are left out of the group so they arrive as
+  # separate pull requests, reviewed one by one.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -65,6 +63,7 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
       github-actions-security:
         applies-to: "security-updates"
         patterns: ["*"]
