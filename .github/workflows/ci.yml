@@ -52,7 +52,7 @@ jobs:
           df -h /
 
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install build dependencies
         run: |
@@ -83,7 +83,7 @@ jobs:
       # save step at the end of the job.
       - name: Restore the ccache directory
         if: github.event_name != 'schedule'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ccache-bt-${{ runner.os }}-${{ hashFiles('configure.ac') }}-${{ github.sha }}
@@ -198,7 +198,7 @@ jobs:
       # workflow_dispatch only run from this repository.
       - name: Upload the IO documentation
         if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: io-doc
           path: iodoc
@@ -238,7 +238,7 @@ jobs:
       # always(): a run that fails in make check still compiled everything.
       - name: Save the ccache directory
         if: always() && github.ref == 'refs/heads/master' && github.event_name != 'pull_request' && github.event_name != 'schedule'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ccache-bt-${{ runner.os }}-${{ hashFiles('configure.ac') }}-${{ github.sha }}
@@ -284,7 +284,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git
 
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
@@ -441,7 +441,7 @@ jobs:
               --base "${{ github.event.before }}" || true
 
       - name: Upload coverage report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always() && steps.guard.outputs.code == 'true'
         with:
           name: coverage-report
@@ -469,7 +469,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq clang-format git
 
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
@@ -544,7 +544,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install Python
         run: |
@@ -603,7 +603,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
@@ -634,7 +634,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install Python
         run: |
@@ -651,7 +651,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install Python
         run: |
