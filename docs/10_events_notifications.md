@@ -192,7 +192,7 @@ un avertissement ([EventManager.cpp:38-42](../src/bin/calaos_server/EventManager
 | 20 | `EventAudioVolumeChanged` | `audio_volume_changed` | `player_id`, `volume` | ✅ [Squeezebox.cpp:348](../src/bin/calaos_server/Audio/Squeezebox.cpp), [RoonPlayer.cpp:310](../src/bin/calaos_server/Audio/RoonPlayer.cpp) |
 | 21 | `EventTouchScreenCamera` | `touchscreen_camera_request` | `id` (la caméra) | ✅ [ActionTouchscreen.cpp:49](../src/bin/calaos_server/Rules/ActionTouchscreen.cpp) |
 | 22 | `EventPushNotification` | `push_notif` | — | ❌ **MORT** comme événement (mais utilisé en base, voir ci-dessous) |
-| 23 | `EventIOStatusChanged` | `io_status_changed` | `id` + les champs de `getStatusInfo()` | ✅ [MqttCtrl.cpp:823…793](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp) (10 sites) |
+| 23 | `EventIOStatusChanged` | `io_status_changed` | `id` + les champs de `getStatusInfo()` | ✅ [MqttCtrl.cpp:877…793](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp) (10 sites) |
 
 **23 types déclarés, 18 réellement émis, 5 inatteignables.**
 

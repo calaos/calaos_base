@@ -92,14 +92,14 @@ docs/02_io_drivers.md	1	IO/Klf200/Klf200OutputShutterSmart.cpp:105-115	d252e797e
 docs/02_io_drivers.md	1	IO/Klf200/Klf200OutputShutterSmart.cpp:29	3f7b2d707ed5	REGISTER_IO(Klf200OutputShutterSmart)
 docs/02_io_drivers.md	1	IO/LAN/PingInputSwitch.cpp:28	8e68355110f5	REGISTER_IO(PingInputSwitch)
 docs/02_io_drivers.md	1	IO/LAN/WOLOutputBool.cpp:27	20b4e1e44344	REGISTER_IO(WOLOutputBool)
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:161	da39a3ee5e6b	
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:209-252	a1fc936d3769	cWarningDom("mqtt") << "Error parsing mqtt payload (" << pay
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:170	da39a3ee5e6b	
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:263-306	a1fc936d3769	cWarningDom("mqtt") << "Error parsing mqtt payload (" << pay
 docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:30-31	4c24e482cc21	* message - the channel ReolinkCtrl already uses for its cam
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:415	c2b7df6201fd	}
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:602-612	a78684886a0e	ioDoc->paramAdd("uptime_expr", _("If the uptime value is not
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:614-637	674bda8c425e	// Does a topic match a subscription? bool MqttCtrl::topicMa
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.h:54-71	e060596bce36	void publishTopic(const string topic, const string payload);
-docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.h:68-71	693f706b3507	* simply discards the flag. */ string getValueJson(const Par
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:469	c2b7df6201fd	}
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:656-666	a78684886a0e	ioDoc->paramAdd("uptime_expr", _("If the uptime value is not
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.cpp:668-691	674bda8c425e	// Does a topic match a subscription? bool MqttCtrl::topicMa
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.h:55-80	f23340e21e94	void publishTopic(const string topic, const string payload);
+docs/02_io_drivers.md	1	IO/Mqtt/MqttCtrl.h:77-80	693f706b3507	* simply discards the flag. */ string getValueJson(const Par
 docs/02_io_drivers.md	1	IO/Mqtt/MqttExternProc_main.cpp:31	76d49c48f28b	#include "Params.h"
 docs/02_io_drivers.md	1	IO/Mqtt/MqttOutputLightRGB.cpp:31-46	76307b859a5a	//T3.2c fix: broker feedback used to be ignored (dead readVa
 docs/02_io_drivers.md	1	IO/Mqtt/MqttOutputLightRGB.cpp:35-36	a888d7532a7d	//Known limitation: the payload has no separate on/off state
@@ -1084,7 +1084,7 @@ docs/10_events_notifications.md	1	JsonApiHandlerWS.cpp:45	9c75e0dc5c7a	/* E4.1q.
 docs/10_events_notifications.md	1	JsonApiHandlerWS.cpp:61-69	f4381c893f30	const Json::const_iterator it = j.find(key); if (it == j.cen
 docs/10_events_notifications.md	1	JsonApiHandlerWS.cpp:61-81	744f1ed94a81	const Json::const_iterator it = j.find(key); if (it == j.cen
 docs/10_events_notifications.md	1	ListeRoom.cpp:564	58c05975a360	now = &k;
-docs/10_events_notifications.md	1	MqttCtrl.cpp:823	aa91fe4081d5	io->setStatusInfo(IOBase::StatusType::BatteryLevel, rawValue
+docs/10_events_notifications.md	1	MqttCtrl.cpp:877	aa91fe4081d5	io->setStatusInfo(IOBase::StatusType::BatteryLevel, rawValue
 docs/10_events_notifications.md	1	NotifManager.cpp:97-203	09ea9c6e8a5c	void NotifManager::sendMailNotification(const string &subjec
 docs/10_events_notifications.md	1	PollListenner.cpp:108-114	6313671f8e6a	return true; } bool PollListenner::GetEvents(string uuid, li
 docs/10_events_notifications.md	1	PollListenner.cpp:116-122	b5fd98c41a98	cDebugDom("poll_listener") << "uuid:" << uuid << " not found
@@ -1184,8 +1184,8 @@ docs/12_extern_proc.md	1	ExternProc.h:57	058fad3b58d0	//IPC message and aligned 
 docs/12_extern_proc.md	1	ExternProc.h:71-75	07ad56a94718	void clear(); bool processFrameData(string &data); string ge
 docs/12_extern_proc.md	1	McpServerManager.cpp:187-194	381863d859ad	void McpServerManager::start() { if (started) return; ensure
 docs/12_extern_proc.md	1	McpServerManager.cpp:262-269	f18dadcc1f7a	pipeStderr->once<uvw::EndEvent>(cleanup_pipe); pipeStdout->o
-docs/12_extern_proc.md	1	MqttCtrl.cpp:105-155	3317b9d4a2cb	} MqttCtrl::Subscription::Subscription(MqttCtrl *c, uint64_t
-docs/12_extern_proc.md	1	MqttCtrl.cpp:171-181	efd604cfbade	} void MqttCtrl::publishTopic(const string topic, const stri
+docs/12_extern_proc.md	1	MqttCtrl.cpp:111-164	1e1fb4605c77	} MqttCtrl::Subscription::Subscription(MqttCtrl *c, uint64_t
+docs/12_extern_proc.md	1	MqttCtrl.cpp:182-185	d83c5e596002	void MqttCtrl::publishTopic(const string topic, const string
 docs/12_extern_proc.md	1	MqttCtrl.cpp:32-44	b75c223e4597	* relaunched sidecar starts out knowing nothing. */ const Pa
 docs/12_extern_proc.md	1	MqttCtrl.cpp:34-39	120a76cfae2d	process->processConnected.connect([=]() { process->sendMessa
 docs/12_extern_proc.md	1	MqttCtrl.cpp:36-41	a2f9f0436624	{ process->sendMessage(MqttWire::encodeConfig(cfg)); }); pro
@@ -1194,15 +1194,15 @@ docs/12_extern_proc.md	1	MqttCtrl.cpp:39-44	400e542592aa	process->processExited.
 docs/12_extern_proc.md	1	MqttCtrl.cpp:39-45	a775abb97aec	process->processExited.connect([=]() { //restart process whe
 docs/12_extern_proc.md	1	MqttCtrl.cpp:46-51	2b7ea22c0f0b	process->messageReceived.connect([=](const string &msg) { Pa
 docs/12_extern_proc.md	1	MqttCtrl.cpp:51-56	2f4a626d2cc0	if (!MqttWire::decodeMessage(msg, p)) { //A frame this end c
-docs/12_extern_proc.md	1	MqttCtrl.cpp:53-94	5d4b3452498a	//A frame this end could not read was written by the same se
-docs/12_extern_proc.md	1	MqttCtrl.cpp:85-91	ad9f1b045240	callback(p["topic"], p["payload"]); } replaying = false; });
-docs/12_extern_proc.md	1	MqttExternProc_main.cpp:136	1dde066077c5	return mosqpp::strerror(rc);
-docs/12_extern_proc.md	1	MqttExternProc_main.cpp:213-231	899d7430367d	return true; brokerLost(rc, sysErrno); return false; } void 
-docs/12_extern_proc.md	1	MqttExternProc_main.cpp:251-255	8ebb3450e86e	{ cWarningDom("mqtt") << "Error parsing json message from ca
-docs/12_extern_proc.md	1	MqttExternProc_main.cpp:302	da39a3ee5e6b	
-docs/12_extern_proc.md	1	MqttExternProc_main.cpp:312-322	f77f815c38d7	"passes it as an argument is older than this sidecar."; retu
-docs/12_extern_proc.md	1	MqttExternProc_main.cpp:328-333	71b56707b3e9	if (ret < 0) { if (errno == EINTR) continue; cError() << "Er
-docs/12_extern_proc.md	1	MqttExternProc_main.cpp:331	8b21f64b349e	if (errno == EINTR)
+docs/12_extern_proc.md	1	MqttCtrl.cpp:53-100	481f417b755c	//A frame this end could not read was written by the same se
+docs/12_extern_proc.md	1	MqttCtrl.cpp:91-97	ad9f1b045240	callback(p["topic"], p["payload"]); } replaying = false; });
+docs/12_extern_proc.md	1	MqttExternProc_main.cpp:142	1dde066077c5	return mosqpp::strerror(rc);
+docs/12_extern_proc.md	1	MqttExternProc_main.cpp:219-237	899d7430367d	return true; brokerLost(rc, sysErrno); return false; } void 
+docs/12_extern_proc.md	1	MqttExternProc_main.cpp:257-261	8ebb3450e86e	{ cWarningDom("mqtt") << "Error parsing json message from ca
+docs/12_extern_proc.md	1	MqttExternProc_main.cpp:308	da39a3ee5e6b	
+docs/12_extern_proc.md	1	MqttExternProc_main.cpp:318-328	f77f815c38d7	"passes it as an argument is older than this sidecar."; retu
+docs/12_extern_proc.md	1	MqttExternProc_main.cpp:334-339	71b56707b3e9	if (ret < 0) { if (errno == EINTR) continue; cError() << "Er
+docs/12_extern_proc.md	1	MqttExternProc_main.cpp:337	8b21f64b349e	if (errno == EINTR)
 docs/12_extern_proc.md	1	WagoMap.cpp:110-114	eb2ca3bc3e70	process->processConnected.connect([=]() { //Not a proof that
 docs/12_extern_proc.md	1	WagoMap.cpp:157-158	4f79124f7d75	{ if (respawn_timer)
 docs/12_extern_proc.md	1	WagoMap.cpp:165-168	6b838ed7074e	//transport read as voluntary - it holds nothing there, and 

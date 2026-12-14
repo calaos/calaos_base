@@ -423,14 +423,14 @@ Sous-processus `calaos_mqtt`
 | **`topic_pub`** | oui | Topic de **publication** |
 | `path` | oui | Emplacement de la valeur dans le payload |
 
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:602-612](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp).)
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:656-666](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp).)
 
 ⚠️ Les clés sont **`topic_sub`** et **`topic_pub`**. Il n'existe ni `topic` ni `topic_set`.
 
 ⚠️ **`path` n'est pas du JSONPath**, et sa syntaxe d'index de tableau n'est pas celle que
 l'on croit. Le chemin est **découpé sur `/` seul**, et un jeton n'est traité comme un index que
 s'il **commence par `[`** ; tout autre jeton est cherché comme **clé d'objet**
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:209-252](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:263-306](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
 
 | payload | `path` correct |
 |---|---|
@@ -441,9 +441,9 @@ s'il **commence par `[`** ; tout autre jeton est cherché comme **clé d'objet**
 ⚠️ **`weather[0]/description` ne fonctionne pas** : le jeton `weather[0]` ne commence pas par
 `[`, il est donc cherché tel quel comme clé d'objet, `parent.at("weather[0]")` échoue, la valeur
 rendue est **vide** et un avertissement `Error in path …, subpath not found` est journalisé
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:161,177-186](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)).
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:170,232-240](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)).
 C'est pourtant la forme donnée par la description du paramètre publiée à calaos_installer
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:415](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) — voir
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:469](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) — voir
 `docs/refactoring/FINDINGS.md`. L'index doit être **son propre segment**.
 
 ### Paramètres spécifiques
@@ -576,10 +576,10 @@ octet invalide remplacé par `?`, avec un avertissement
 ### Topics de statut (batterie, connexion, signal…)
 
 `MqttCtrl::subscribeStatusTopics(IOBase *io)` souscrit aux topics de statut déclarés et alimente
-`IOBase::status_info` (dérivé, [IO/Mqtt/MqttCtrl.h:68-71](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.h),
+`IOBase::status_info` (dérivé, [IO/Mqtt/MqttCtrl.h:77-80](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.h),
 [IOBase.h:65,200-205](../src/bin/calaos_server/IOBase.h)). Les clés vont **par paires
 `<sujet>_topic` / `<sujet>_path`**, avec parfois un `<sujet>_expr` de conversion
-(dérivé, [IO/Mqtt/MqttCtrl.cpp:614-637](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
+(dérivé, [IO/Mqtt/MqttCtrl.cpp:668-691](../src/bin/calaos_server/IO/Mqtt/MqttCtrl.cpp)) :
 
 | sujet | clés |
 |---|---|
@@ -599,7 +599,7 @@ Notifications associées : `notif_battery` (défaut `"true"`, sous 30 % de batte
 ### MqttCtrl
 
 ```cpp
-// (dérivé, IO/Mqtt/MqttCtrl.h:54-71, extrait)
+// (dérivé, IO/Mqtt/MqttCtrl.h:55-80, extrait)
 void subscribeTopic(const string topic, MsgReceivedSignal callback);
 void publishTopic(const string topic, const string payload);
 string getValueJson(const Params &params, string path, string payload);

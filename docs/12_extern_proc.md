@@ -295,17 +295,17 @@ sérialisés en JSON et donnés au sous-processus comme **unique argument de lig
 `user`/`password` ne sont ajoutés que si **les deux** existent dans la configuration de l'IO
 (`MqttCtrl.cpp:38-42`). Le sous-processus exige exactement `argc == 2` après consommation de
 `--socket`/`--namespace` et refuse de démarrer sinon
-(`MqttExternProc_main.cpp:251-255`).
+(`MqttExternProc_main.cpp:257-261`).
 
 **Serveur → sous-processus** — publier, et rien d'autre
-(dérivé, `MqttCtrl.cpp:171-181` ; consommé par `MqttExternProc_main.cpp:213-231`) :
+(dérivé, `MqttCtrl.cpp:182-185` ; consommé par `MqttExternProc_main.cpp:219-237`) :
 
 ```json
 {"topic": "commandes/lumiere", "payload": "1"}
 ```
 
 **Sous-processus → serveur** — un message reçu du broker
-(dérivé, `MqttExternProc_main.cpp:312-322` ; consommé par `MqttCtrl.cpp:53-94`) :
+(dérivé, `MqttExternProc_main.cpp:318-328` ; consommé par `MqttCtrl.cpp:53-100`) :
 
 ```json
 {"topic": "capteurs/temp", "payload": "21.5"}
@@ -317,10 +317,10 @@ répond par les requêtes d'état des lampes qui ont un `topic_get` (voir docs/0
 démarrage »).
 
 **Il n'existe pas de message d'abonnement.** Le sous-processus s'abonne à `#` — c'est-à-dire
-à **tout le broker** — dès la connexion (`MqttExternProc_main.cpp:136,153`), et c'est le
+à **tout le broker** — dès la connexion (`MqttExternProc_main.cpp:142,159`), et c'est le
 serveur qui filtre : `MqttCtrl::subscribeTopic()` enregistre des callbacks côté serveur
-(`MqttCtrl.cpp:105-155`) et `topicMatchesSubscription()` fait le tri à la réception
-(`MqttCtrl.cpp:85-91`).
+(`MqttCtrl.cpp:111-164`) et `topicMatchesSubscription()` fait le tri à la réception
+(`MqttCtrl.cpp:91-97`).
 
 Les payloads non-UTF8 ne sont plus supprimés en silence : `payloadToJsonString()` remplace
 les octets invalides par `?` et délivre le message (note de version « MQTT »).
@@ -392,8 +392,8 @@ virtual bool handleFdSet(int fd) override {
 ```
 
 C'est ce que fait MQTT : `appendFd(m_client->socket())` sur le socket mosquitto
-(`MqttExternProc_main.cpp:302`), et `handleFdSet()` appelle `m_client->loop(0, 1)`
-(`MqttExternProc_main.cpp:328-333`, l'appel étant en `:331`).
+(`MqttExternProc_main.cpp:308`), et `handleFdSet()` appelle `m_client->loop(0, 1)`
+(`MqttExternProc_main.cpp:334-339`, l'appel étant en `:337`).
 
 Un driver qui a **sa propre boucle** peut se passer de `run()` : `getSocketFd()` et
 `processSocketRecv()` sont exposés pour cela (`ExternProc.h:156-158`).
