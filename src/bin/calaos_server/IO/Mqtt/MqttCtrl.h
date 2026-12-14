@@ -6,6 +6,7 @@
 #include <unordered_map>
 
 #include "Params.h"
+#include "Timer.h"
 #include "Utils.h"
 #include "IODoc.h"
 
@@ -52,6 +53,14 @@ public:
     //Callbacks registered on exactly this topic.
     size_t subscriptionCount(const string &topic) const;
     void publishTopic(const string topic, const string payload);
+
+    /* Published on each connection to the broker, one request every
+     * stateRequestSpacing so that a big install does not flood the
+     * coordinator; `sent` is called right after the publish. */
+    [[nodiscard]] Subscription addStateRequest(const string &topic, const string &payload,
+                                               std::function<void()> sent);
+    void brokerConnected();
+    static constexpr double stateRequestSpacing = 0.1;
 
     /* T3.35b. `err` is now told the truth. It used to mean "a payload arrived
      * for this topic", never "a value came out of it": getValue() cleared it
@@ -130,6 +139,19 @@ private:
     };
     //Keyed by a growing id: iteration follows the subscription order.
     std::map<uint64_t, Subscriber> subscribers;
+
+    struct StateRequest
+    {
+        string topic;
+        string payload;
+        std::function<void()> sent;
+    };
+    std::map<uint64_t, StateRequest> stateRequests;
+    //A new connection restarts the round: the timers of the old one stop
+    uint64_t stateRequestRound = 0;
+    void sendStateRequest(uint64_t round, uint64_t after);
+    LifetimeTag lifetime;
+
     bool replaying = false;
     uint64_t nextSubscriptionId = 1;
     std::shared_ptr<bool> alive = std::make_shared<bool>(true);

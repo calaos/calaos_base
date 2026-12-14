@@ -35,11 +35,20 @@ MqttInputSwitch::MqttInputSwitch(Params &p):
     ioDoc->paramAdd("on_value", _("Value to interpret as ON value"), IODoc::TYPE_STRING, true);
     ioDoc->paramAdd("off_value", _("Value to interpret as OFF value"), IODoc::TYPE_STRING, true);
 
+    retainedEventsDoc(ioDoc);
+    quietStateSync = !retainedEvents();
+
     cDebugDom("mqtt") << "register on topic : " << get_param("topic_sub");
     subscribeTopicSub([this]()
     {
         cDebugDom("mqtt") << "New value on topic " << get_param("topic_sub");
-        hasChanged();
+        if (learningState)
+        {
+            value = readValue();
+            setValueKnown();
+        }
+        else
+            hasChanged();
     });
 
     cInfoDom("input") << "MqttInputSwitch::MqttInputSwitch()";

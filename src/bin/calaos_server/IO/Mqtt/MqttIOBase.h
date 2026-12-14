@@ -62,12 +62,80 @@ protected:
     //(battery, online, ...)
     void subscribeTopicSub(std::function<void()> onMessage)
     {
+        std::weak_ptr<bool> alive = selfAlive;
         subscriptions.push_back(ctrl->subscribeTopic(this->get_param("topic_sub"),
-                                                     [onMessage](string, string)
+                                                     [this, alive, onMessage](string, string)
                                                      {
+            learningState = quietStateSync &&
+                            (ctrl->replayingRetained() || std::exchange(awaitingState, false));
             onMessage();
+            //The message may have deleted this IO
+            if (!alive.expired())
+                learningState = false;
         }));
         subscribeStatusTopics();
+    }
+
+    /* With quietStateSync, a message that only tells the current state - a
+     * retained one replayed by the broker, or the answer to a state request -
+     * updates the value without running the rules: nothing happened. */
+    bool quietStateSync = false;
+    bool learningState = false;
+
+    void EmitSignalIO() override
+    {
+        if (learningState)
+        {
+            this->setValueKnown();
+            return;
+        }
+        ThinIo<IoBaseT>::EmitSignalIO();
+    }
+
+    static void retainedEventsDoc(IODoc *ioDoc)
+    {
+        ioDoc->paramAdd("retained_events", _("When true, a retained message replayed by the broker (on start or on "
+                                             "a reconnection) is announced as a change and triggers the rules. "
+                                             "Default: false, the value is updated silently."),
+                        IODoc::TYPE_BOOL, false, "false");
+    }
+
+    bool retainedEvents()
+    {
+        return this->get_params().get_param_const("retained_events") == "true";
+    }
+
+    //How long a state request waits for its answer; past it, a message is a real change again
+    static constexpr double stateReplyTimeout = 5.0;
+
+    static void stateRequestDoc(IODoc *ioDoc)
+    {
+        ioDoc->paramAdd("topic_get", _("Topic on which the state of the device is requested, on start and on each "
+                                       "connection to the broker, for example zigbee2mqtt/<device>/get. "
+                                       "The answer updates the state without triggering the rules. Without it, "
+                                       "no state is requested."),
+                        IODoc::TYPE_STRING, false);
+        ioDoc->paramAdd("data_get", _("Payload published on topic_get. Default: {\"state\": \"\"}"),
+                        IODoc::TYPE_STRING, false, "{\"state\": \"\"}");
+    }
+
+    void requestStateOnConnect()
+    {
+        const Params &params = this->get_params();
+        if (!params.Exists("topic_get"))
+            return;
+
+        const string data = params.Exists("data_get") ? params.get_param_const("data_get") : "{\"state\": \"\"}";
+        subscriptions.push_back(ctrl->addStateRequest(params.get_param_const("topic_get"), data, [this]()
+                                                      {
+            awaitingState = true;
+            const uint64_t request = ++stateRequestCount;
+            this->ioAlive.singleShot(stateReplyTimeout, [this, request]()
+                                     {
+                if (request == stateRequestCount)
+                    awaitingState = false;
+            });
+        }));
     }
 
     enum class DeviceState
@@ -114,6 +182,9 @@ protected:
 
 private:
     std::vector<MqttCtrl::Subscription> subscriptions;
+    std::shared_ptr<bool> selfAlive = std::make_shared<bool>(true);
+    bool awaitingState = false;
+    uint64_t stateRequestCount = 0;
 };
 
 }

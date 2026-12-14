@@ -32,6 +32,9 @@ REGISTER_IO(MqttInputString)
 MqttInputString::MqttInputString(Params &p):
     MqttIOBase(p, "MqttInputString", _("String value read from a mqtt broker"))
 {
+    retainedEventsDoc(ioDoc);
+    quietStateSync = !retainedEvents();
+
     subscribeTopicSub([this]()
     {
         cDebugDom("mqtt") << "Read Value";
@@ -48,6 +51,9 @@ void MqttInputString::readValue()
     if (!err && v != value)
     {
         value = v;
-        emitChange();
+        if (learningState)
+            setValueKnown();
+        else
+            emitChange();
     }
 }
