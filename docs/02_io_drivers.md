@@ -984,7 +984,7 @@ WebSocket. Voir [07_remoteui.md](07_remoteui.md) pour le protocole.
 | `RemoteUI` | `RemoteUI` | `IOBase` — l'appareil lui-même |
 | `RemoteUIOutputRelay` | `RemoteUIOutputRelay` | `OutputLight` — un relais de l'appareil |
 
-(dérivé, [IO/RemoteUI/RemoteUI.cpp:88](../src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp),
+(dérivé, [IO/RemoteUI/RemoteUI.cpp:121-128](../src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp),
 [IO/RemoteUI/RemoteUIOutputRelay.cpp:29](../src/bin/calaos_server/IO/RemoteUI/RemoteUIOutputRelay.cpp).)
 
 Paramètres de `RemoteUIOutputRelay` : `remote_ui_id` (id de l'appareil parent) et `relay_num`
@@ -995,7 +995,7 @@ Paramètres notables de `RemoteUI` : `device_type` (liste fermée, défaut `wave
 `provisioning_code`, `grid_w`, `grid_h`, plus les informations remontées par l'appareil
 (`device_manufacturer`, `device_platform`, `device_version`, `mac_address`, `auth_token`,
 `device_secret`) — dérivé,
-[IO/RemoteUI/RemoteUI.cpp:103-112](../src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp).
+[IO/RemoteUI/RemoteUI.cpp:136-145](../src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp).
 
 Les deux sens de communication d'un relais :
 
@@ -1033,7 +1033,7 @@ seulement annoncé :
    XML inconnu n'existe (vérifié : `rawXml` / `preserveUnknown` → 0 occurrence dans `src/`).
    Et la réécriture n'attend **aucune action de l'utilisateur** : `main.cpp:196` planifie
    `ListeRoom::checkAutoScenario()` **0,1 s après le démarrage**, qui se termine par
-   `SaveConfigIO()` (dérivé, [ListeRoom.cpp:372-374](../src/bin/calaos_server/ListeRoom.cpp)).
+   `SaveConfigIO()` (dérivé, [ListeRoom.cpp:398](../src/bin/calaos_server/ListeRoom.cpp)).
    **Neuf autres** sites la déclenchent : huit dans l'API JSON (ajout/suppression d'IO,
    opérations de pièce) et un dans le provisioning RemoteUI. **Relever les équipements concernés
    avant la mise à jour.**

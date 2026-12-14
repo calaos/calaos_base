@@ -206,7 +206,7 @@ aussi au reste du serveur pour répondre `503 Too many connections` sur un socke
 ### login_service / serviceScope
 **Fichier :** [JsonApiHandlerWS.cpp](../src/bin/calaos_server/JsonApiHandlerWS.cpp)
 
-`processLoginService()` (`:619-656`) authentifie le sidecar via `mcp_service_token`, en
+`processLoginService()` (`:881-919`) authentifie le sidecar via `mcp_service_token`, en
 comparaison sécurisée (`secureCompare`) et **derrière le throttle de login** (`LoginThrottle`,
 partagé avec le login utilisateur). Un token de référence **vide n'accorde jamais l'accès**,
 quoi qu'envoie le client. Un échec renvoie une réponse d'erreur **puis ferme la
@@ -607,7 +607,7 @@ qu'on ne les prenne pas pour des capacités disponibles :
 | ID | Mesure | Site |
 |---|---|---|
 | S1 | Secrets uniquement dans `local_config.xml`, jamais en variable d'environnement ; rédaction des blocs de 64 hex dans les logs du sidecar | `config.py:47-75`, `McpServerManager.cpp:326-346` |
-| S2 | Compte de service à portée restreinte (`login_service`/`serviceScope`) plutôt qu'admin | `JsonApiHandlerWS.cpp:619-656` |
+| S2 | Compte de service à portée restreinte (`login_service`/`serviceScope`) plutôt qu'admin | `JsonApiHandlerWS.cpp:881-919` |
 | S3 | Sanitisation anti-prompt-injection des sorties LLM | `safety.py:12-35` |
 | S5 | Regex stricte sur `/mcp/*` (anti path-traversal) | `McpProxyHandler.cpp:39-43` |
 | S6 | Socket Unix `0660` (pré-bind + chmod, pas le `0666` d'uvicorn) | `__main__.py:75-87` |

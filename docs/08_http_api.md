@@ -121,11 +121,11 @@ forme. Les conséquences observables (dérivées du code, pas capturées) :
 
 | Erreur du client | Ce que fait le serveur | Ce que reçoit le client |
 |---|---|---|
-| Requête WS avec les arguments à la racine (pas de `data`) | `jsonData` reste vide, `jdata` est `nullptr` | `get_state` / `get_io` : enveloppe nue `{"msg":"get_state","msg_id":"7"}` sans clé `data` ([JsonApiHandlerWS.cpp:303-307, 307-311](../src/bin/calaos_server/JsonApiHandlerWS.cpp)) |
+| Requête WS avec les arguments à la racine (pas de `data`) | `jsonData` reste vide, `jdata` est `nullptr` | `get_state` / `get_io` : enveloppe nue `{"msg":"get_state","msg_id":"7"}` sans clé `data` ([JsonApiHandlerWS.cpp:306-319](../src/bin/calaos_server/JsonApiHandlerWS.cpp)) |
 | idem, sur `get_param` / `set_param` / `del_param` | `id` vide → IO introuvable | `{"error":"wrong io/param"}` |
 | idem, sur `set_state` | `id` vide → échec | `{"success":"false"}` |
 | idem, sur `audio` / `audio_db` | le lecteur tolérant de `audio_action` renvoie `""` sur une racine qui n'est pas un objet | `{"error":"unkown audio_action"}` |
-| idem, sur `autoscenario` | `type` vide, aucune branche ne correspond | **rien du tout** ([JsonApiHandlerWS.cpp:563-584](../src/bin/calaos_server/JsonApiHandlerWS.cpp)) |
+| idem, sur `autoscenario` | `type` vide, seule la branche `else` correspond | `{"error":"unknown autoscenario type"}` ([JsonApiHandlerWS.cpp:750-751](../src/bin/calaos_server/JsonApiHandlerWS.cpp)) |
 | idem, sur `query` / `get_states` | `Exists("id")` faux | `{}` |
 | Requête HTTP avec les arguments sous `data` | le décodeur aplatissant ne prend **que les scalaires** : un objet imbriqué devient une chaîne vide ([JsonApiHandlerHttp.cpp](../src/bin/calaos_server/JsonApiHandlerHttp.cpp), `decodeJsonObject()`) | `jsonParam["data"] == ""` et **aucun** argument utile → mêmes réponses vides que ci-dessus |
 
@@ -397,7 +397,7 @@ service à portée restreinte (`serviceScope`). Voir
 ```
 Le token est comparé à l'option `mcp_service_token` de `local_config.xml`
 (`McpServerManager::getServiceToken()`). Un token non configuré n'accorde jamais
-l'accès ([JsonApiHandlerWS.cpp:619-655](../src/bin/calaos_server/JsonApiHandlerWS.cpp)).
+l'accès ([JsonApiHandlerWS.cpp:881-919](../src/bin/calaos_server/JsonApiHandlerWS.cpp)).
 En session `serviceScope`, **15** messages sont refusés : `set_param`, `del_param`,
 `audio_db`, `set_timerange`, `autoscenario`, `eventlog`, `register_push`,
 `settings`, `config`, `camera_token`, les trois messages admin `admin_unlock`, `admin_set`, `admin`,
@@ -450,7 +450,7 @@ et [JsonApiHandlerWS.cpp:381-435](../src/bin/calaos_server/JsonApiHandlerWS.cpp)
 | `camera` | ✅ | ❌ | octets `image/jpeg` bruts |
 | `event_picture` | ✅ | ❌ | octets `image/jpeg` bruts |
 | `get_mcp_info` | ✅ | ❌ | **HTTP uniquement** |
-| `config` | ✅ | ❌ | code WS présent mais commenté ([JsonApiHandlerWS.cpp:278-283](../src/bin/calaos_server/JsonApiHandlerWS.cpp)) |
+| `config` | ✅ | ❌ | code WS présent mais commenté ([JsonApiHandlerWS.cpp:441-442](../src/bin/calaos_server/JsonApiHandlerWS.cpp)) |
 | `login` | ❌ | ✅ | |
 | `login_service` | ❌ | ✅ | |
 | `settings` | ❌ | ✅ | |
@@ -2097,9 +2097,9 @@ musicale — voir « pièges » ; ce refus arrive **après** celui de `from`/`co
 
 ⚠️ **Divergence de nom sur les albums.** Le même builder `audioDbGetAlbums()`
 est câblé sous deux orthographes : HTTP attend `get_albums`
-([JsonApiHandlerHttp.cpp:1021](../src/bin/calaos_server/JsonApiHandlerHttp.cpp)),
+([JsonApiHandlerHttp.cpp:1266](../src/bin/calaos_server/JsonApiHandlerHttp.cpp)),
 WebSocket attend `get_album` (singulier,
-[JsonApiHandlerWS.cpp:469](../src/bin/calaos_server/JsonApiHandlerWS.cpp)).
+[JsonApiHandlerWS.cpp:630](../src/bin/calaos_server/JsonApiHandlerWS.cpp)).
 Chaque transport **rejette** l'orthographe de l'autre avec
 `{"error":"unkown audio_action"}`. Un client multi-transport doit donc écrire
 les deux.
@@ -2117,12 +2117,10 @@ les deux.
 | `del_schedule` | `id` | `{"success":"true"}` |
 | `reenable` | `id` | `{"success":"true"}`, ou `{"error":"wrong input"}`, ou le **refus** `{"error":"scenario still references missing IOs: <ids>"}` — voir « scénario désactivé » plus bas |
 
-⚠️ Un `type` inconnu (ou absent) **ne produit aucune réponse** sur les deux
-transports : il n'y a pas de branche `else`
-([JsonApiHandlerHttp.cpp:1164-1185](../src/bin/calaos_server/JsonApiHandlerHttp.cpp),
-[JsonApiHandlerWS.cpp:563-584](../src/bin/calaos_server/JsonApiHandlerWS.cpp)).
-Le client reste en attente jusqu'à son propre timeout. Ce n'est pas une erreur,
-c'est un silence.
+⚠️ Un `type` inconnu (ou absent) répond `{"error":"unknown autoscenario type"}` sur les deux
+transports, par la branche `else`
+([JsonApiHandlerHttp.cpp:1397-1398](../src/bin/calaos_server/JsonApiHandlerHttp.cpp),
+[JsonApiHandlerWS.cpp:750-751](../src/bin/calaos_server/JsonApiHandlerWS.cpp)).
 
 ### `poll_listen` — clé `type` (HTTP uniquement, 3)
 
@@ -2322,7 +2320,7 @@ marque du repli dans la réponse : il reçoit simplement une image plus lourde.
 
 En cas de succès, la session qui a fait le changement est **déconnectée**
 (`loggedin = false`) : il faut se relogguer avec les nouveaux identifiants
-([JsonApiHandlerWS.cpp:772-785](../src/bin/calaos_server/JsonApiHandlerWS.cpp)).
+([JsonApiHandlerWS.cpp:775-781](../src/bin/calaos_server/JsonApiHandlerWS.cpp)).
 Sa connexion reste ouverte ; ses jetons de capture caméra sont révoqués.
 
 Sont fermées, parce qu'elles reposent sur les anciens `cn_user`/`cn_pass` :
@@ -3066,8 +3064,8 @@ servir : la seule écriture supportée est `autoscenario reenable`.
 **La réactivation est manuelle et peut être refusée.** Elle n'est pas un
 `set_param` — un `set_param` ne sait pas refuser *ce paramètre-là* — mais une commande à part
 entière, `autoscenario` / `type: "reenable"`, disponible sur les **deux**
-transports ([JsonApiHandlerHttp.cpp:1181-1185](../src/bin/calaos_server/JsonApiHandlerHttp.cpp),
-[JsonApiHandlerWS.cpp:580-584](../src/bin/calaos_server/JsonApiHandlerWS.cpp)).
+transports ([JsonApiHandlerHttp.cpp:1395-1396](../src/bin/calaos_server/JsonApiHandlerHttp.cpp),
+[JsonApiHandlerWS.cpp:746-749](../src/bin/calaos_server/JsonApiHandlerWS.cpp)).
 Trois réponses possibles (dérivées de
 [JsonApi.cpp:2375-2404](../src/bin/calaos_server/JsonApi.cpp) et
 [Scenario/AutoScenario.cpp:272-306](../src/bin/calaos_server/Scenario/AutoScenario.cpp)) :
@@ -3277,7 +3275,7 @@ elles contiennent une faute de frappe historique (`unkown` au lieu de
 | Chaîne | Où | Sens |
 |---|---|---|
 | `unknown action` | [JsonApiHandlerHttp.cpp:333](../src/bin/calaos_server/JsonApiHandlerHttp.cpp) | action HTTP inconnue (orthographe correcte, ici) |
-| `unkown audio_action` | [JsonApiHandlerHttp.cpp:1015, 862](../src/bin/calaos_server/JsonApiHandlerHttp.cpp), [JsonApiHandlerWS.cpp:463, 461](../src/bin/calaos_server/JsonApiHandlerWS.cpp) | **coquille** — sous-action audio inconnue |
+| `unkown audio_action` | [JsonApiHandlerHttp.cpp:1251, 1347](../src/bin/calaos_server/JsonApiHandlerHttp.cpp), [JsonApiHandlerWS.cpp:618, 711](../src/bin/calaos_server/JsonApiHandlerWS.cpp) | **coquille** — sous-action audio inconnue |
 | `unkown player_id` | [JsonApi.cpp:936](../src/bin/calaos_server/JsonApi.cpp) | **coquille** — `id` fourni mais pas un player |
 | `empty player id` | [JsonApi.cpp:936](../src/bin/calaos_server/JsonApi.cpp) | `id` absent ou vide |
 | `unkown camera id` | [JsonApiHandlerHttp.cpp:1193](../src/bin/calaos_server/JsonApiHandlerHttp.cpp) | **coquille** — `id` fourni mais pas une caméra |

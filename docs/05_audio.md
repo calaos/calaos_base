@@ -562,18 +562,18 @@ que **deux** actions audio, chacune portant une clé **`audio_action`** qui nomm
 
 | action | sous-actions | dispatch |
 |---|---|---|
-| `audio` | `get_playlist_size`, `get_time`, `get_playlist_item`, `get_cover_url` (+ `get_cover` **en HTTP seulement**) | [JsonApiHandlerWS.cpp:405-463](../src/bin/calaos_server/JsonApiHandlerWS.cpp), [JsonApiHandlerHttp.cpp:929-954](../src/bin/calaos_server/JsonApiHandlerHttp.cpp) |
-| `audio_db` | seize sous-actions | [JsonApiHandlerWS.cpp:465-550](../src/bin/calaos_server/JsonApiHandlerWS.cpp), [JsonApiHandlerHttp.cpp:1021-1146](../src/bin/calaos_server/JsonApiHandlerHttp.cpp) |
+| `audio` | `get_playlist_size`, `get_time`, `get_playlist_item`, `get_cover_url` (+ `get_cover` **en HTTP seulement**) | [JsonApiHandlerWS.cpp:594-618](../src/bin/calaos_server/JsonApiHandlerWS.cpp), [JsonApiHandlerHttp.cpp:1168-1251](../src/bin/calaos_server/JsonApiHandlerHttp.cpp) |
+| `audio_db` | seize sous-actions | [JsonApiHandlerWS.cpp:627-712](../src/bin/calaos_server/JsonApiHandlerWS.cpp), [JsonApiHandlerHttp.cpp:1263-1347](../src/bin/calaos_server/JsonApiHandlerHttp.cpp) |
 
 ⚠️ **Divergence de nom entre transports sur les albums** : la même sous-action s'appelle
 `get_albums` en HTTP et `get_album` en WebSocket
-(dérivé, [JsonApiHandlerHttp.cpp:1021](../src/bin/calaos_server/JsonApiHandlerHttp.cpp),
-[JsonApiHandlerWS.cpp:469](../src/bin/calaos_server/JsonApiHandlerWS.cpp)). Un client
+(dérivé, [JsonApiHandlerHttp.cpp:1266](../src/bin/calaos_server/JsonApiHandlerHttp.cpp),
+[JsonApiHandlerWS.cpp:630](../src/bin/calaos_server/JsonApiHandlerWS.cpp)). Un client
 multi-transport doit écrire les deux.
 
 Une sous-action inconnue ou absente est refusée par
 `{"error": "unkown audio_action"}` (la coquille est dans le code, elle est gelée)
-(dérivé, [JsonApiHandlerWS.cpp:463,461](../src/bin/calaos_server/JsonApiHandlerWS.cpp)).
+(dérivé, [JsonApiHandlerWS.cpp:618,711](../src/bin/calaos_server/JsonApiHandlerWS.cpp)).
 
 ⚠️ **`audio_action` n'est pas repris dans toutes les réponses.** `get_stats` le renvoie,
 `get_playlist_size` et `get_time` l'avalent. Un client ne peut donc pas s'en servir pour

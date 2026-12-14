@@ -50,7 +50,7 @@ Un IO de type `RemoteUI` représente un appareil embarqué dans le modèle de do
 
 ### Paramètres déclarés
 
-(dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:103-112`)
+(dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:136-145`)
 
 | Paramètre | Type | Obligatoire | Défaut | Description |
 |---|---|---|---|---|
@@ -225,11 +225,11 @@ Le nonce doit faire **exactement 64 caractères hexadécimaux** (32 octets)
 Deux secrets sont comparés sur ce chemin, et **les deux** le sont en temps constant :
 
 - **Le MAC** — `HMACAuthenticator::constantTimeHexEquals(hmac, result, result_len)`
-  (dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:429`). L'implémentation garde d'abord
+  (dérivé, `src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:532`). L'implémentation garde d'abord
   la longueur, puis compare les octets bruts avec `CRYPTO_memcmp`
   (dérivé, `src/bin/calaos_server/RemoteUI/HMACAuthenticator.h:126-135`). L'ancien
   `std::string operator==` court-circuitait au premier octet différent, ce qui divulguait par le
-  temps de réponse combien de caractères de tête du MAC fourni étaient corrects (`RemoteUI.cpp:424-428`).
+  temps de réponse combien de caractères de tête du MAC fourni étaient corrects (`RemoteUI.cpp:526-531`).
 - **Le token** (T2.15) — la comparaison est faite par `JsonApi::secureCompare()`
   (capturé, `src/bin/calaos_server/RemoteUI/RemoteUIManager.cpp:96`, intégral) :
 
@@ -675,7 +675,7 @@ réel. Défaut connu, consigné dans `docs/refactoring/FINDINGS.md`, **non corri
 
 Token et secret font 32 octets aléatoires encodés en 64 caractères hexadécimaux
 (dérivé, `…RemoteUIProvisioningHandler.cpp:400`, `:410`, `:416-421` et
-`src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:400-406`). La configuration est persistée par
+`src/bin/calaos_server/IO/RemoteUI/RemoteUI.cpp:477-496`). La configuration est persistée par
 `Config::Instance().SaveConfigIO()` (`…ProvisioningHandler.cpp:208`). Si elle ne l'est pas, le
 serveur répond 500 et ne donne aucun identifiant : un panneau qui les aurait reçus se croirait
 provisionné, et un redémarrage les ferait oublier au serveur. Ils restent en mémoire, sur le
@@ -762,7 +762,7 @@ Une quatrième incohérence est **interne au code** : la chaîne de type d'IO ch
 même partout — `RemoteUIManager` accepte `"RemoteUI"` ou `"remote_ui_output"`
 (`RemoteUIManager.cpp:90-91`, `:117-118`) tandis que le handler de provisioning accepte
 `"RemoteUI"` ou `"remote_ui"` (`RemoteUIProvisioningHandler.cpp:151`). `REGISTER_IO(RemoteUI)`
-(`IO/RemoteUI/RemoteUI.cpp:88`) fixe la valeur réelle à **`"RemoteUI"`**, donc les branches
+(`IO/RemoteUI/RemoteUI.cpp:121`) fixe la valeur réelle à **`"RemoteUI"`**, donc les branches
 alternatives sont mortes.
 
 Ces quatre écarts sont consignés dans `docs/refactoring/FINDINGS.md` ; ils sont **hors périmètre**

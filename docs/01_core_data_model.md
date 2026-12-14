@@ -795,7 +795,7 @@ Config::LoadConfigIO()
 
 ⚠️ **Charger une maison ne lève aucun event.** `Room::LoadFromXml()` construit et rattache
 les IOs en silence ; `EventIOAdded` a un unique site d'émission, `ListeRoom::createIO()`
-(`ListeRoom.cpp:568`), qui est le chemin **runtime** de l'API JSON. Un client connecté
+(`ListeRoom.cpp:839`), qui est le chemin **runtime** de l'API JSON. Un client connecté
 pendant le boot ne voit rien de la maison qui se construit — épinglé par
 `LoadingAHouseFromConfigRaisesNoEventAtAll`.
 

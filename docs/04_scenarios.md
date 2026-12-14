@@ -441,8 +441,8 @@ le premier `modify` de n'importe quel client relancer un scénario cassé.
 
 ### La réactivation manuelle : `autoscenario reenable`
 
-Disponible sur les **deux transports** (dérivé, `JsonApiHandlerWS.cpp:769-770`,
-`JsonApiHandlerHttp.cpp:1373-1374`).
+Disponible sur les **deux transports** (dérivé, `JsonApiHandlerWS.cpp:748-749`,
+`JsonApiHandlerHttp.cpp:1395-1396`).
 
 ```json
 { "msg": "autoscenario", "msg_id": "…", "data": { "type": "reenable", "id": "io_0" } }
@@ -701,8 +701,8 @@ impossible à renommer, et jeter l'action effacerait la seule trace de ce qui ma
 
 ## Les sous-commandes `autoscenario`
 
-Huit, identiques sur les deux transports (dérivé, `JsonApiHandlerWS.cpp:750-773`,
-`JsonApiHandlerHttp.cpp:1354-1377`) :
+Huit, identiques sur les deux transports (dérivé, `JsonApiHandlerWS.cpp:732-751`,
+`JsonApiHandlerHttp.cpp:1379-1398`) :
 
 | `type` | Effet |
 |---|---|
@@ -719,7 +719,7 @@ Huit, identiques sur les deux transports (dérivé, `JsonApiHandlerWS.cpp:750-77
 
 Le message rejoint les sept autres commandes gardées (`set_param`, `del_param`, `audio_db`,
 `set_timerange`, `eventlog`, `register_push`, `settings`) : une session de portée **service**
-reçoit `{"error": "scope denied"}` (dérivé, `JsonApiHandlerWS.cpp:430-441`).
+reçoit `{"error": "scope denied"}` (dérivé, `JsonApiHandlerWS.cpp:377-379`).
 
 ⚠️ **Le filtre porte sur le MESSAGE, pas sur la sous-commande** : `list` et `get` sont donc refusés
 eux aussi, alors qu'ils ne font que lire. C'est délibéré — inventer une exception par sous-commande
@@ -1044,7 +1044,7 @@ tous côté serveur :
 - **Niveau 2 — l'alerte.** Au même instant, le serveur **enregistre** les scénarios qu'il s'apprête
   à écraser (uid, nom, nombre d'étapes) ; le démarrage suivant **consomme** cet enregistrement,
   compare, et lève **une** alerte de configuration nommant ce qui a disparu
-  (dérivé, `JsonApiHandlerHttp.cpp:1013-1019`, `ListeRoom.cpp:415-498`).
+  (dérivé, `JsonApiHandlerHttp.cpp:1013-1019`, `ListeRoom.cpp:470-552`).
   `config_restore` (docs/08) enregistre de la même façon avant de remplacer les fichiers.
 
 ⛔ **Rien n'est jamais refusé** : supprimer un scénario depuis l'installeur est légitime, et un
@@ -1053,13 +1053,13 @@ enfermerait l'utilisateur dans sa configuration précédente. **Le serveur signa
 
 ⛔ **L'enregistrement n'est PAS un troisième fichier de configuration.** C'est une miette que le
 serveur écrit pour lui-même sous `backups/`, **supprimée à la lecture**, et dont l'absence signifie
-simplement « aucun téléversement à expliquer » (dérivé, `ListeRoom.cpp:40-49`, `:459-463`).
+simplement « aucun téléversement à expliquer » (dérivé, `ListeRoom.cpp:40-49`, `:506-516`).
 Il **fallait** qu'elle traverse le redémarrage : un `config put` réussi arrête la boucle
 d'événements dès la réponse sortie, alors que le canal d'alerte est différé de 30 s — une alerte
 mise en file pendant le put est jetée à tous les coups
 (dérivé, `JsonApiHandlerHttp.cpp:1013-1018`, `CalaosConfig.cpp:42`, `:345`).
 
-Texte exact de l'alerte (dérivé, `ListeRoom.cpp:484-497`) :
+Texte exact de l'alerte (dérivé, `ListeRoom.cpp:536-551`) :
 
 ```
 The configuration that was uploaded no longer carries scenario data this server had:
@@ -1072,7 +1072,7 @@ The one that was in place before it was backed up first, under <config>/backups.
 ```
 
 Le **nom** d'abord, l'uid en repli : le nom est ce que l'utilisateur reconnaît, l'uid est ce que le
-modèle range (dérivé, `ListeRoom.cpp:517-523`).
+modèle range (dérivé, `ListeRoom.cpp:555-590`).
 
 ---
 

@@ -170,7 +170,7 @@ un avertissement ([EventManager.cpp:38-42](../src/bin/calaos_server/EventManager
 
 | n° | Constante | `type_str` | Clés de `data` | État |
 |---:|---|---|---|---|
-| 1 | `EventIOAdded` | `io_added` | `id`, `room_name`, `room_type` | ✅ [ListeRoom.cpp:568](../src/bin/calaos_server/ListeRoom.cpp) |
+| 1 | `EventIOAdded` | `io_added` | `id`, `room_name`, `room_type` | ✅ [ListeRoom.cpp:839](../src/bin/calaos_server/ListeRoom.cpp) |
 | 2 | `EventIODeleted` | `io_deleted` | `id`, `room_name`, `room_type` | ✅ [Room.cpp:88](../src/bin/calaos_server/Room.cpp) |
 | 3 | `EventIOChanged` | `io_changed` | `id` + `state`, ou `id` + la propriété modifiée | ✅ ~40 sites (tous les IO, `set_param`) |
 | 4 | `EventIOPropertyDelete` | `io_prop_deleted` | `id`, `param` | ✅ [JsonApi.cpp:731](../src/bin/calaos_server/JsonApi.cpp) |
