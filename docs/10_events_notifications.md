@@ -265,7 +265,7 @@ bien deux clés distinctes, pas une faute de frappe de ce document.
 ### `io_status_changed` : les clés dépendent de ce que l'IO sait
 
 Les paramètres sont ceux de `IOBase::getStatusInfo()`
-([IOBase.cpp:361-375](../src/bin/calaos_server/IOBase.cpp)), qui n'ajoute une
+([IOBase.cpp:363-377](../src/bin/calaos_server/IOBase.cpp)), qui n'ajoute une
 clé que si l'information est disponible : `battery_level`, `connected`
 (`"true"`/`"false"`), `wireless_signal`, `uptime`, `ip_address`, `wifi_ssid` —
 plus `id`, ajouté par la surcharge à trois arguments de
@@ -648,7 +648,7 @@ correspondant ; l'image se récupère ensuite en HTTP par
 Enfin, deux émetteurs n'utilisent **aucune** règle :
 
 - `IOBase` envoie des notifications de batterie faible et de perte de connexion
-  ([IOBase.cpp:249-333](../src/bin/calaos_server/IOBase.cpp)) ;
+  ([IOBase.cpp:249-335](../src/bin/calaos_server/IOBase.cpp)) ;
 - `Config` envoie **une** alerte mail + push groupée `CONFIG_ALERT_DELAY_SEC`
   après le démarrage ([CalaosConfig.cpp:231, 232-256](../src/bin/calaos_server/CalaosConfig.cpp)).
   Elle est différée à dessein : `LoadConfigIO()` / `LoadConfigRule()` tournent

@@ -1070,8 +1070,8 @@ docs/10_events_notifications.md	1	EventManager.cpp:36-59	94dc94a886da	void Event
 docs/10_events_notifications.md	1	EventManager.cpp:38-42	fc135aca5a4b	if (ev.getType() == CalaosEvent::EventUnkown) { cWarning() <
 docs/10_events_notifications.md	1	EventManager.cpp:61-98	c5aff3f20753	} eventsQueue.push(ev); //Write events to the history logger
 docs/10_events_notifications.md	1	EventManager.h:37-71	13733b1e46ed	enum { EventUnkown = 0, EventIOAdded, EventIODeleted, EventI
-docs/10_events_notifications.md	1	IOBase.cpp:249-333	a7f3ab0028ce	return true; } void IOBase::EmitSignalIO() { cDebugDom("ioba
-docs/10_events_notifications.md	1	IOBase.cpp:361-375	bbf5a5beea77	//Add() is the correct way, and makes the 24h throttle work.
+docs/10_events_notifications.md	1	IOBase.cpp:249-335	c78e05d14e88	return true; } void IOBase::EmitSignalIO() { cDebugDom("ioba
+docs/10_events_notifications.md	1	IOBase.cpp:363-377	bbf5a5beea77	//Add() is the correct way, and makes the 24h throttle work.
 docs/10_events_notifications.md	1	JsonApi.cpp:1885	e5c3be79eca7	*/
 docs/10_events_notifications.md	1	JsonApi.cpp:2038	3599d6c2ea24	* nobody looked); Params::toJson() keeps the bytes and the e
 docs/10_events_notifications.md	1	JsonApi.cpp:2082	9fd2ac6b3ea7	string itfrom = jsonStringGet(jdata, "from");
