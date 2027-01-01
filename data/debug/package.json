@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "bootstrap": "^5.3.9",
-    "highlight.js": "^11.11.1",
+    "highlight.js": "^11.13.0",
     "jquery": "^4.1.0"
   },
   "overrides": {
