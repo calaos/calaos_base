@@ -115,7 +115,7 @@ jobs:
           token: ${{ secrets.ACTION_DISPATCH }}
 
       - name: Build deb
-        uses: peter-evans/repository-dispatch@ff45666b9427631e3450c54a1bcbee4d9ff4d7c0 # v3.0.0
+        uses: peter-evans/repository-dispatch@3f40440ec41d4ddbb8d5547227de8c83cd0ca85d # v4.0.2
         with:
           token: ${{ secrets.ACTION_DISPATCH }}
           repository: calaos/pkgdebs
