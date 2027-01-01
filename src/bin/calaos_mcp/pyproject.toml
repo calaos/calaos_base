@@ -14,12 +14,12 @@ license = { text = "GPL-3.0-or-later" }
 authors = [{ name = "Calaos", email = "team@calaos.fr" }]
 requires-python = ">=3.11"
 dependencies = [
-    "mcp==2.3.0",
-    "fastapi==0.167.0",
-    "uvicorn==0.56.0",
+    "mcp==2.4.1",
+    "fastapi==0.170.3",
+    "uvicorn==0.58.0",
     "websockets==17.4",
     "pydantic==2.14.4",
-    "starlette==1.10.0",
+    "starlette==1.11.2",
 ]
 
 # What tests/python/ needs on top of the runtime set. Kept here, and not in a
